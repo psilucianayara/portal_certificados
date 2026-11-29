@@ -186,6 +186,8 @@ $$;
 
 grant execute on function public.publicar_versao(uuid) to authenticated;
 grant execute on function public.limpar_versoes_antigas() to authenticated;
+revoke execute on function public.publicar_versao(uuid) from anon;
+revoke execute on function public.limpar_versoes_antigas() from anon;
 
 -- ------------------------------------------------------------
 -- 8. Armazenamento dos PDFs (bucket público de leitura)

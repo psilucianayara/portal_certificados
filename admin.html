@@ -184,6 +184,19 @@
         </div>
         <div class="msg" id="history-message" role="status"></div>
       </div>
+
+      <div class="card">
+        <h2>Conta</h2>
+        <p class="hint" id="account-email"></p>
+        <div class="field">
+          <label for="new-password">Nova senha</label>
+          <input id="new-password" type="password" minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
+        </div>
+        <div class="row">
+          <button class="primary" id="change-password" type="button">Alterar senha</button>
+        </div>
+        <div class="msg" id="account-message" role="status"></div>
+      </div>
     </section>
 
     <p class="footer-note" id="config-note"></p>
@@ -239,8 +252,22 @@
       $("login-view").classList.toggle("hidden", logged);
       $("panel-view").classList.toggle("hidden", !logged);
       $("logout-button").classList.toggle("hidden", !logged);
-      if (logged) { loadStatus(); loadHistory(); }
+      if (logged) {
+        $("account-email").textContent = `Conectada como ${user.email}. A senha só pode ser alterada por aqui ou no painel do Supabase.`;
+        loadStatus(); loadHistory();
+      }
     }
+
+    $("change-password").addEventListener("click", async () => {
+      const value = $("new-password").value;
+      if (value.length < 8) return showMessage("account-message", "Use pelo menos 8 caracteres.", "error");
+      $("change-password").disabled = true;
+      const { error } = await sb.auth.updateUser({ password: value });
+      $("change-password").disabled = false;
+      if (error) return showMessage("account-message", `Não foi possível alterar: ${error.message}`, "error");
+      $("new-password").value = "";
+      showMessage("account-message", "Senha alterada. Use a nova senha no próximo acesso.", "success");
+    });
 
     $("login-form").addEventListener("submit", async (event) => {
       event.preventDefault();
