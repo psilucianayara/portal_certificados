@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b2341" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+  <title>Área administrativa | Portal de Certificados UNINTA</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <style>
+    :root {
+      --navy: #0b2341; --navy-2: #12385f; --blue: #1e63d6; --blue-soft: #eaf2ff;
+      --gold: #f4b740; --ink: #122238; --muted: #65748a; --line: #dfe7f1;
+      --surface: #fff; --canvas: #f5f8fc; --success: #16825d; --danger: #b43b4b;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5; }
+    a { color: var(--blue); }
+    .topbar { background: var(--navy); color: #fff; }
+    .topbar-inner { max-width: 1080px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; color: #fff; text-decoration: none; }
+    .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; background: var(--blue); font-weight: 900; font-size: .9rem; letter-spacing: .5px; }
+    .brand strong { display: block; font-size: .95rem; line-height: 1.2; }
+    .brand small { color: #9db6d4; font-size: .74rem; }
+    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .ghost { border: 1px solid rgba(255,255,255,.28); background: transparent; color: #fff; border-radius: 999px; padding: 9px 15px; font-weight: 700; font-size: .82rem; cursor: pointer; text-decoration: none; }
+    .ghost:hover { background: rgba(255,255,255,.1); }
+    main { max-width: 1080px; margin: 0 auto; padding: 26px 20px 70px; }
+    h1 { font-size: 1.5rem; letter-spacing: -.03em; margin: 0 0 4px; }
+    .subtitle { color: var(--muted); margin: 0 0 24px; font-size: .93rem; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 10px 30px rgba(15,43,78,.05); margin-bottom: 18px; }
+    .card h2 { margin: 0 0 4px; font-size: 1.05rem; letter-spacing: -.02em; }
+    .card p.hint { color: var(--muted); font-size: .86rem; margin: 0 0 16px; }
+    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--blue-soft); color: var(--blue); font-size: .8rem; font-weight: 900; margin-right: 8px; }
+    label { font-size: .84rem; font-weight: 700; display: block; margin-bottom: 6px; }
+    input[type=email], input[type=password], input[type=text] { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 0 13px; font: inherit; outline: none; background: #fbfdff; }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(30,99,214,.12); background: #fff; }
+    .primary { border: 0; border-radius: 12px; background: var(--blue); color: #fff; padding: 13px 18px; font-weight: 800; font-size: .9rem; cursor: pointer; }
+    .primary:hover { background: #174fab; }
+    .primary:disabled { background: #a9bdd8; cursor: not-allowed; }
+    .secondary { border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); padding: 12px 16px; font-weight: 700; font-size: .86rem; cursor: pointer; }
+    .secondary:hover { border-color: #b7cff4; background: var(--blue-soft); }
+    .drop { border: 1.5px dashed #b5c7dc; border-radius: 14px; padding: 22px; text-align: center; color: var(--muted); background: #fbfdff; cursor: pointer; display: block; transition: .2s; }
+    .drop.dragging { border-color: var(--blue); background: var(--blue-soft); }
+    .drop input { display: none; }
+    .drop strong { color: var(--blue); display: block; font-size: .92rem; }
+    .drop span { font-size: .8rem; }
+    .msg { display: none; border-radius: 12px; padding: 11px 14px; font-size: .86rem; font-weight: 600; margin-top: 14px; }
+    .msg.show { display: block; }
+    .msg.success { background: #e6f6ef; color: #0f6b4c; }
+    .msg.error { background: #fdecef; color: #9c2a3c; }
+    .msg.info { background: var(--blue-soft); color: #17488f; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+    .stat { background: #fbfdff; border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px; }
+    .stat b { display: block; font-size: 1.35rem; letter-spacing: -.03em; }
+    .stat span { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 800; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+    td.trunc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pill { display: inline-block; border-radius: 999px; padding: 3px 9px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+    .pill.ok { background: #e6f6ef; color: #0f6b4c; }
+    .pill.warn { background: #fff5e2; color: #96620a; }
+    .pill.bad { background: #fdecef; color: #9c2a3c; }
+    .pill.off { background: #eef2f6; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .hidden { display: none !important; }
+    .login-wrap { max-width: 420px; margin: 8vh auto; }
+    .login-wrap .card { padding: 28px; }
+    .field { margin-bottom: 14px; }
+    .footer-note { color: var(--muted); font-size: .78rem; text-align: center; margin-top: 26px; }
+    .progress { height: 6px; border-radius: 999px; background: #e8eef6; overflow: hidden; margin-top: 12px; }
+    .progress > div { height: 100%; width: 0; background: var(--blue); transition: width .25s; }
+    ul.plain { margin: 8px 0 0; padding-left: 18px; font-size: .84rem; color: var(--muted); }
+    .warn-box { background: #fff5e2; color: #7a5007; border-radius: 12px; padding: 11px 14px; font-size: .84rem; margin-top: 14px; }
+    @media (max-width: 560px) { main { padding: 18px 14px 60px; } .card { padding: 17px; border-radius: 16px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">UN</span>
+        <span><strong>Portal de Certificados</strong><small>Área administrativa · UNINTA Tianguá</small></span>
+      </a>
+      <div class="top-actions">
+        <a class="ghost" href="/">Ver portal</a>
+        <button class="ghost hidden" id="logout-button" type="button">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Tela de login -->
+    <section id="login-view" class="login-wrap hidden">
+      <div class="card">
+        <h1>Entrar</h1>
+        <p class="subtitle">Acesso restrito à equipe que publica os certificados.</p>
+        <form id="login-form" autocomplete="on">
+          <div class="field">
+            <label for="email">E-mail</label>
+            <input id="email" type="email" required autocomplete="username" placeholder="voce@fied.edu.br" />
+          </div>
+          <div class="field">
+            <label for="password">Senha</label>
+            <input id="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <button class="primary" id="login-button" type="submit" style="width:100%">Entrar</button>
+        </form>
+        <div class="msg" id="login-message" role="status"></div>
+        <p class="footer-note">Esqueceu a senha? Ela pode ser redefinida em Authentication › Users, no painel do Supabase.</p>
+      </div>
+    </section>
+
+    <!-- Painel -->
+    <section id="panel-view" class="hidden">
+      <h1>Publicar certificados</h1>
+      <p class="subtitle">Envie os PDFs, envie a planilha, confira a prévia e publique. O portal dos visitantes passa a mostrar a nova base imediatamente.</p>
+
+      <div class="card" id="status-card">
+        <h2>Base publicada</h2>
+        <p class="hint" id="status-hint">Carregando…</p>
+        <div class="stats" id="status-stats"></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">1</span>Enviar os PDFs (opcional)</h2>
+        <p class="hint">Se a planilha já traz o link de cada certificado (Drive, por exemplo), pode pular esta etapa. Os arquivos enviados ficam num repositório público do Supabase e são ligados à planilha pelo nome do arquivo.</p>
+        <label class="drop" id="pdf-drop" for="pdf-input">
+          <input id="pdf-input" type="file" accept="application/pdf" multiple />
+          <strong>Escolher PDFs</strong>
+          <span id="pdf-drop-label">Arraste vários arquivos ou toque para selecionar</span>
+        </label>
+        <div class="progress hidden" id="pdf-progress"><div></div></div>
+        <div class="msg" id="pdf-message" role="status"></div>
+        <ul class="plain" id="pdf-list"></ul>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">2</span>Enviar a planilha</h2>
+        <p class="hint">A primeira aba do arquivo é usada. Colunas reconhecidas: <b>nome do aluno</b> (ou nome), <b>nome do certificado</b> (ou evento), <b>semestre</b>, <b>programa</b>, <b>tipo</b>/<b>participação</b>, <b>arquivo</b>/<b>nome_arquivo_pdf</b> e <b>link</b>/<b>link_pdf</b>.</p>
+        <label class="drop" id="sheet-drop" for="sheet-input">
+          <input id="sheet-input" type="file" accept=".xlsx,.xls,.csv" />
+          <strong>Escolher planilha</strong>
+          <span id="sheet-drop-label">Formatos aceitos: .xlsx, .xls e .csv</span>
+        </label>
+        <div class="row" style="margin-top:14px">
+          <button class="secondary" id="import-google" type="button">Importar a planilha atual do Google</button>
+        </div>
+        <div class="msg" id="sheet-message" role="status"></div>
+      </div>
+
+      <div class="card hidden" id="preview-card">
+        <h2><span class="step">3</span>Conferir e publicar</h2>
+        <p class="hint" id="preview-hint"></p>
+        <div class="stats" id="preview-stats"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nome</th><th>Evento</th><th>Semestre</th><th>Documento</th></tr></thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+        <div class="warn-box hidden" id="preview-warning"></div>
+        <div class="row" style="margin-top:18px">
+          <button class="primary" id="publish-button" type="button">Publicar esta base</button>
+          <button class="secondary" id="cancel-preview" type="button">Cancelar</button>
+        </div>
+        <div class="progress hidden" id="publish-progress"><div></div></div>
+        <div class="msg" id="publish-message" role="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>Histórico de publicações</h2>
+        <p class="hint">Se algo der errado, basta tornar uma versão anterior ativa de novo. As cinco últimas ficam guardadas.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Quando</th><th>Arquivo</th><th>Certificados</th><th>Quem</th><th>Situação</th><th></th></tr></thead>
+            <tbody id="history-body"><tr><td colspan="6">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="msg" id="history-message" role="status"></div>
+      </div>
+    </section>
+
+    <p class="footer-note" id="config-note"></p>
+  </main>
+
+  <script src="/portal-config.js"></script>
+  <script>
+    const CONFIG = window.PORTAL_CONFIG || {};
+    const $ = (id) => document.getElementById(id);
+    const normalize = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
+    const keyOf = (name) => normalize(String(name || "").replace(/\.pdf$/i, "")).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    const fileNameFor = (name) => String(name || "certificado.pdf").replace(/\.pdf$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") + ".pdf";
+    const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); } catch { return "—"; } };
+    const CHUNK = 400;
+
+    if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) {
+      $("config-note").innerHTML = "Supabase ainda não configurado: preencha <code>portal-config.js</code> com a URL e a chave pública (anon) do projeto.";
+    }
+    const sb = window.supabase && CONFIG.supabaseUrl ? window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey) : null;
+
+    let user = null;
+    let pdfMap = new Map();
+    let pending = null;
+
+    function showMessage(el, text, type) {
+      const node = typeof el === "string" ? $(el) : el;
+      node.textContent = text;
+      node.className = `msg show ${type || "info"}`;
+    }
+    function hideMessage(el) { const node = typeof el === "string" ? $(el) : el; node.className = "msg"; }
+    function setProgress(id, pct) {
+      const bar = $(id);
+      if (pct === null) { bar.classList.add("hidden"); bar.firstElementChild.style.width = "0"; return; }
+      bar.classList.remove("hidden");
+      bar.firstElementChild.style.width = `${Math.max(2, Math.min(100, pct))}%`;
+    }
+
+    // ---------------- Sessão ----------------
+    async function boot() {
+      if (!sb) { $("login-view").classList.remove("hidden"); showMessage("login-message", "Supabase não configurado. Preencha portal-config.js.", "error"); return; }
+      const { data } = await sb.auth.getSession();
+      user = data.session?.user || null;
+      renderSession();
+      sb.auth.onAuthStateChange((_event, session) => {
+        user = session?.user || null;
+        renderSession();
+      });
+    }
+
+    function renderSession() {
+      const logged = Boolean(user);
+      $("login-view").classList.toggle("hidden", logged);
+      $("panel-view").classList.toggle("hidden", !logged);
+      $("logout-button").classList.toggle("hidden", !logged);
+      if (logged) { loadStatus(); loadHistory(); }
+    }
+
+    $("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      hideMessage("login-message");
+      $("login-button").disabled = true;
+      $("login-button").textContent = "Entrando…";
+      const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+      $("login-button").disabled = false;
+      $("login-button").textContent = "Entrar";
+      if (error) {
+        const text = normalize(error.message).includes("invalid login") ? "E-mail ou senha incorretos." : `Não foi possível entrar: ${error.message}`;
+        showMessage("login-message", text, "error");
+      } else {
+        $("password").value = "";
+      }
+    });
+
+    $("logout-button").addEventListener("click", async () => { await sb.auth.signOut(); pdfMap = new Map(); pending = null; $("preview-card").classList.add("hidden"); });
+
+    // ---------------- Status e histórico ----------------
+    function friendlyError(error) {
+      if (!error) return "Erro desconhecido.";
+      if (error.code === "42501" || /permission denied|row-level security|não autorizado/i.test(error.message || "")) {
+        return "Sua conta entrou, mas não tem permissão de administradora. Peça para incluir seu e-mail na tabela admins (ou no schema.sql).";
+      }
+      return error.message || String(error);
+    }
+
+    async function loadStatus() {
+      const { data, error } = await sb.from("versoes").select("id,arquivo,total,ativa,criado_em").eq("ativa", true).maybeSingle();
+      if (error) { $("status-hint").textContent = friendlyError(error); $("status-stats").innerHTML = ""; return; }
+      if (!data) { $("status-hint").textContent = "Nenhuma base publicada ainda. Publique a primeira para o portal começar a mostrar os certificados."; $("status-stats").innerHTML = ""; return; }
+      $("status-hint").textContent = "Esta é a versão que os visitantes estão vendo agora.";
+      $("status-stats").innerHTML = `
+        <div class="stat"><span>Certificados</span><b>${data.total}</b></div>
+        <div class="stat"><span>Publicada em</span><b style="font-size:.98rem">${escapeHtml(fmtDate(data.criado_em))}</b></div>
+        <div class="stat"><span>Arquivo</span><b style="font-size:.9rem">${escapeHtml(data.arquivo || "—")}</b></div>`;
+    }
+
+    async function loadHistory() {
+      const { data, error } = await sb.from("versoes").select("id,arquivo,total,ativa,criado_em,criado_por").order("criado_em", { ascending: false }).limit(10);
+      if (error) { $("history-body").innerHTML = `<tr><td colspan="6">${escapeHtml(friendlyError(error))}</td></tr>`; return; }
+      if (!data.length) { $("history-body").innerHTML = '<tr><td colspan="6">Nenhuma publicação registrada ainda.</td></tr>'; return; }
+      $("history-body").innerHTML = data.map((v) => `
+        <tr>
+          <td>${escapeHtml(fmtDate(v.criado_em))}</td>
+          <td class="trunc" title="${escapeHtml(v.arquivo || "")}">${escapeHtml(v.arquivo || "—")}</td>
+          <td>${v.total}</td>
+          <td class="trunc">${escapeHtml(v.criado_por || "—")}</td>
+          <td>${v.ativa ? '<span class="pill ok">no ar</span>' : '<span class="pill off">arquivada</span>'}</td>
+          <td>${v.ativa ? "" : `<button class="secondary" type="button" data-activate="${v.id}" style="padding:7px 12px;font-size:.78rem">Reativar</button>`}</td>
+        </tr>`).join("");
+    }
+
+    $("history-body").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-activate]");
+      if (!button) return;
+      button.disabled = true;
+      button.textContent = "Ativando…";
+      const { error } = await sb.rpc("publicar_versao", { p_versao: button.dataset.activate });
+      if (error) { showMessage("history-message", friendlyError(error), "error"); button.disabled = false; button.textContent = "Reativar"; return; }
+      showMessage("history-message", "Versão anterior reativada. O portal já mostra essa base.", "success");
+      loadStatus(); loadHistory();
+    });
+
+    // ---------------- PDFs ----------------
+    $("pdf-input").addEventListener("change", () => uploadPdfs([...$("pdf-input").files]));
+    ["dragover", "dragenter"].forEach((ev) => $("pdf-drop").addEventListener(ev, (e) => { e.preventDefault(); $("pdf-drop").classList.add("dragging"); }));
+    ["dragleave", "drop"].forEach((ev) => $("pdf-drop").addEventListener(ev, (e) => { e.preventDefault(); $("pdf-drop").classList.remove("dragging"); }));
+    $("pdf-drop").addEventListener("drop", (e) => { const files = [...e.dataTransfer.files].filter((f) => /pdf$/i.test(f.name)); if (files.length) uploadPdfs(files); });
+
+    async function uploadPdfs(files) {
+      if (!files.length) return;
+      if (!user) return showMessage("pdf-message", "Entre na sua conta antes de enviar arquivos.", "error");
+      hideMessage("pdf-message");
+      let ok = 0; const failures = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setProgress("pdf-progress", ((i + 1) / files.length) * 100);
+        const path = `pdf/${fileNameFor(file.name)}`;
+        const { error } = await sb.storage.from("certificados").upload(path, file, { upsert: true, contentType: "application/pdf" });
+        if (error) { failures.push(`${file.name}: ${error.message}`); continue; }
+        const { data } = sb.storage.from("certificados").getPublicUrl(path);
+        pdfMap.set(keyOf(file.name), data.publicUrl);
+        ok++;
+      }
+      setProgress("pdf-progress", null);
+      $("pdf-input").value = "";
+      if (ok) showMessage("pdf-message", `${ok} PDF(s) enviado(s)${failures.length ? ` e ${failures.length} com falha` : ""}. ${pending ? "A prévia foi atualizada com esses links." : "Agora envie a planilha."}`, failures.length ? "info" : "success");
+      else showMessage("pdf-message", `Nenhum arquivo foi enviado. ${failures[0] || ""}`, "error");
+      $("pdf-list").innerHTML = [...pdfMap.keys()].slice(0, 8).map((k) => `<li>${escapeHtml(k)}</li>`).join("") + (pdfMap.size > 8 ? `<li>+ ${pdfMap.size - 8} outros</li>` : "");
+      if (pending) buildPreview(pending.raw, pending.fileName);
+    }
+
+    // ---------------- Planilha ----------------
+    const COLUMN_MAP = {
+      nome_limpo: "nome", nome: "nome", aluno: "nome", "nome_do_aluno": "nome",
+      semestre: "semestre",
+      evento: "evento", "nome_do_certificado": "evento", certificado: "evento", "nome_certificado": "evento",
+      programa: "programa",
+      tipo: "tipo", tipo_participacao: "tipo", participacao: "tipo", "tipo_de_participacao": "tipo", modalidade: "tipo",
+      arquivo: "arquivo", nome_arquivo_pdf: "arquivo", "nome_do_arquivo": "arquivo", pdf: "arquivo",
+      link: "link", link_pdf: "link", url: "link", "link_do_certificado": "link"
+    };
+
+    function mapRows(rows) {
+      return rows.map((row) => {
+        const mapped = {};
+        Object.entries(row).forEach(([key, value]) => {
+          const target = COLUMN_MAP[normalize(key).replaceAll(" ", "_")];
+          if (target) mapped[target] = String(value ?? "").trim();
+        });
+        return mapped;
+      });
+    }
+
+    async function readSheet(file) {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(new Uint8Array(buffer), { type: "array" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      return XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    }
+
+    $("sheet-input").addEventListener("change", async () => {
+      const file = $("sheet-input").files[0];
+      if (!file) return;
+      hideMessage("sheet-message");
+      try {
+        const rows = await readSheet(file);
+        buildPreview(mapRows(rows), file.name);
+      } catch (error) {
+        showMessage("sheet-message", `Não foi possível ler a planilha: ${error.message}`, "error");
+      }
+    });
+
+    $("import-google").addEventListener("click", async () => {
+      hideMessage("sheet-message");
+      const button = $("import-google");
+      button.disabled = true; button.textContent = "Baixando…";
+      try {
+        const response = await fetch(`${CONFIG.fallbackCsvUrl}${CONFIG.fallbackCsvUrl.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const text = await response.text();
+        const workbook = XLSX.read(text, { type: "string", raw: true });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+        buildPreview(mapRows(rows), "planilha Google (importada)");
+      } catch (error) {
+        showMessage("sheet-message", `Não foi possível importar do Google: ${error.message}. Baixe o arquivo e envie pela opção acima.`, "error");
+      }
+      button.disabled = false; button.textContent = "Importar a planilha atual do Google";
+    });
+
+    function resolveLink(row) {
+      if (row.link) return { link: row.link, origem: "planilha" };
+      const candidates = [row.arquivo, `${row.nome}.pdf`, row.nome].filter(Boolean);
+      for (const candidate of candidates) {
+        const url = pdfMap.get(keyOf(candidate));
+        if (url) return { link: url, origem: "PDF enviado" };
+      }
+      return { link: "", origem: "sem link" };
+    }
+
+    function buildPreview(rawRows, fileName) {
+      const valid = [];
+      const ignored = [];
+      rawRows.forEach((row, index) => {
+        if (!row.nome) { if (Object.values(row).some(Boolean)) ignored.push(`Linha ${index + 2}: sem nome`); return; }
+        const resolved = resolveLink(row);
+        const cert = {
+          nome: row.nome,
+          evento: row.evento || "",
+          programa: row.programa || row.evento || "",
+          semestre: row.semestre || "",
+          tipo: row.tipo || "Certificado",
+          arquivo: row.arquivo || fileNameFor(row.nome),
+          link: resolved.link
+        };
+        if (!cert.link) ignored.push(`${row.nome}: sem link nem PDF correspondente`);
+        else valid.push({ ...cert, origem: resolved.origem });
+      });
+
+      pending = { raw: rawRows, fileName, rows: valid, ignored };
+      $("preview-card").classList.remove("hidden");
+      $("preview-hint").textContent = `Arquivo: ${fileName}. Confira alguns exemplos antes de publicar.`;
+      const fromPdf = valid.filter((r) => r.origem === "PDF enviado").length;
+      $("preview-stats").innerHTML = `
+        <div class="stat"><span>Válidos</span><b>${valid.length}</b></div>
+        <div class="stat"><span>Ignorados</span><b>${ignored.length}</b></div>
+        <div class="stat"><span>Com PDF enviado</span><b>${fromPdf}</b></div>
+        <div class="stat"><span>Com link da planilha</span><b>${valid.length - fromPdf}</b></div>`;
+      $("preview-body").innerHTML = valid.slice(0, 8).map((r) => `
+        <tr>
+          <td>${escapeHtml(r.nome)}</td>
+          <td class="trunc">${escapeHtml(r.evento || "—")}</td>
+          <td>${escapeHtml(r.semestre || "—")}</td>
+          <td><span class="pill ${r.origem === "sem link" ? "bad" : "ok"}">${escapeHtml(r.origem)}</span></td>
+        </tr>`).join("");
+      const warning = $("preview-warning");
+      if (ignored.length) {
+        warning.classList.remove("hidden");
+        warning.innerHTML = `<strong>${ignored.length} linha(s) serão ignoradas.</strong><ul class="plain">${ignored.slice(0, 6).map((t) => `<li>${escapeHtml(t)}</li>`).join("")}${ignored.length > 6 ? `<li>e mais ${ignored.length - 6}…</li>` : ""}</ul>`;
+      } else warning.classList.add("hidden");
+      $("publish-button").disabled = valid.length === 0;
+      hideMessage("publish-message");
+      $("preview-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    $("cancel-preview").addEventListener("click", () => { pending = null; $("preview-card").classList.add("hidden"); });
+
+    // ---------------- Publicação ----------------
+    $("publish-button").addEventListener("click", async () => {
+      if (!pending || !pending.rows.length) return;
+      if (!confirm(`Publicar ${pending.rows.length} certificados? O portal dos visitantes passa a mostrar esta base imediatamente.`)) return;
+      const button = $("publish-button");
+      button.disabled = true;
+      hideMessage("publish-message");
+      setProgress("publish-progress", 5);
+
+      const { data: versao, error: versionError } = await sb.from("versoes")
+        .insert({ arquivo: pending.fileName, total: pending.rows.length, criado_por: user?.email || null })
+        .select("id").single();
+
+      if (versionError) {
+        setProgress("publish-progress", null);
+        button.disabled = false;
+        return showMessage("publish-message", `Falha ao criar a versão: ${friendlyError(versionError)}`, "error");
+      }
+
+      try {
+        for (let i = 0; i < pending.rows.length; i += CHUNK) {
+          const slice = pending.rows.slice(i, i + CHUNK).map((r) => ({
+            versao_id: versao.id, nome: r.nome, evento: r.evento, programa: r.programa,
+            semestre: r.semestre, tipo: r.tipo, arquivo: r.arquivo, link: r.link
+          }));
+          const { error } = await sb.from("certificados").insert(slice);
+          if (error) throw error;
+          setProgress("publish-progress", 5 + ((i + slice.length) / pending.rows.length) * 85);
+        }
+        setProgress("publish-progress", 92);
+        const { error: publishError } = await sb.rpc("publicar_versao", { p_versao: versao.id });
+        if (publishError) throw publishError;
+        await sb.rpc("limpar_versoes_antigas");
+        setProgress("publish-progress", 100);
+        showMessage("publish-message", `${pending.rows.length} certificados publicados. O portal já está atualizado.`, "success");
+        pending = null;
+        $("preview-card").classList.add("hidden");
+        $("sheet-input").value = "";
+        $("sheet-drop-label").textContent = "Formatos aceitos: .xlsx, .xls e .csv";
+        loadStatus(); loadHistory();
+      } catch (error) {
+        await sb.from("versoes").delete().eq("id", versao.id);
+        setProgress("publish-progress", null);
+        showMessage("publish-message", `Nada foi publicado: ${friendlyError(error)}`, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    boot();
+  </script>
+</body>
+</html>

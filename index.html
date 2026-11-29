@@ -7,7 +7,6 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon-192.png" type="image/png" />
   <title>Portal de Certificados | UNINTA</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     :root {
       --navy: #0b2341;
@@ -38,6 +37,7 @@
     .brand small { display: block; margin-top: 2px; color: #b9cee5; font-size: .74rem; }
     .admin-button { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: transparent; color: white; padding: 10px 16px; cursor: pointer; font-weight: 700; transition: .2s ease; }
     .admin-button:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.5); }
+    a.admin-button { display: inline-block; text-decoration: none; }
     .install-button { display: none; border: 0; border-radius: 999px; background: var(--gold); color: var(--navy); padding: 10px 16px; cursor: pointer; font-weight: 800; transition: .2s ease; }
     .install-button.visible { display: inline-flex; align-items: center; gap: 7px; }
     .install-button:hover { background: #ffd36d; transform: translateY(-1px); }
@@ -129,7 +129,7 @@
       </a>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
         <button class="install-button" id="install-button" type="button">＋ Instalar app</button>
-        <button class="admin-button" id="open-update-modal" type="button">Área administrativa</button>
+        <a class="admin-button" href="/admin" title="Área administrativa">Área administrativa</a>
       </div>
     </div>
   </header>
@@ -179,38 +179,19 @@
   <footer><strong>Portal de Certificados · UNINTA</strong><br />Em caso de solicitação de certificados, envie email com os seguintes dados: Nome completo, Semestre, Nome e Modalidade do Projeto (Grupo, Pesquisa, Extensão, Evento ou Trabalho) para o email: <a href="mailto:pesquisaextensaopsicologia@fied.edu.br" style="color:#f4b740; font-weight:800;">pesquisaextensaopsicologia@fied.edu.br</a>.</footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <div class="modal" id="update-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-card">
-      <button class="modal-close" id="close-update-modal" type="button" aria-label="Fechar">×</button>
-      <h2 id="modal-title">Atualizar base de certificados</h2>
-      <p>Selecione uma planilha Excel ou CSV. A primeira aba será usada para atualizar a consulta neste navegador.</p>
-      <div class="local-warning"><strong>Modo simples:</strong> a atualização fica salva apenas neste navegador. Ela não altera a base de outros celulares.</div>
-      <label class="file-drop" id="file-drop-area" for="file-input"><input id="file-input" type="file" accept=".xlsx,.xls,.csv" /><strong>Escolher arquivo</strong><span id="file-name">Formatos aceitos: .xlsx, .xls e .csv</span></label>
-      <button class="primary-button" id="process-file-button" type="button">Analisar arquivo</button>
-      <div class="import-preview" id="import-preview"></div>
-      <button class="primary-button" id="confirm-import-button" type="button" hidden>Confirmar atualização</button>
-      <div class="message" id="update-message" role="status"></div>
-      <div class="history" id="import-history"></div>
-    </div>
-  </div>
-
+  <script src="/portal-config.js"></script>
   <script>
-    const REMOTE_CSV_URLS = [
-      "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1jbF0BYrh8U8JD0MqLv-yKYbytGonnfwLomMzWlf9LVKycjZEQt62lNfpfBky2l8qXTa96PjmU5iC/pub?output=csv",
-      "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1jbF0BYrh8U8JD0MqLv-yKYbytGonnfwLomMzWlf9LVKycjZEQt62lNfpfBky2l8qXTa96PjmU5iC/pub?gid=250277242&single=true&output=csv"
-    ];
-    const initialCertificates = [
-      { nome: "João Silva", semestre: "2023.1", evento: "Semana Acadêmica", tipo: "Participante", programa: "PROGIC", arquivo: "joao_silva.pdf", link: "https://example.com/certificados/joao_silva.pdf" },
-      { nome: "Maria Oliveira", semestre: "2023.2", evento: "Congresso de Pesquisa", tipo: "Palestrante", programa: "PROERES", arquivo: "maria_oliveira.pdf", link: "https://example.com/certificados/maria_oliveira.pdf" },
-      { nome: "Pedro Souza", semestre: "2023.1", evento: "Workshop de Tecnologia", tipo: "Organizador", programa: "PROGRES", arquivo: "pedro_souza.pdf", link: "https://example.com/certificados/pedro_souza.pdf" },
-      { nome: "Ana Costa", semestre: "2024.1", evento: "Simpósio de Inovação", tipo: "Participante", programa: "PROMAC", arquivo: "ana_costa.pdf", link: "https://example.com/certificados/ana_costa.pdf" }
-    ];
-    let allCertificates = [];
+    const CONFIG = window.PORTAL_CONFIG || {};
     const $ = (id) => document.getElementById(id);
     const searchInput = $("search-input"), certificateList = $("certificate-list"), emptyState = $("empty-state");
     const filterPrograma = $("filter-programa"), filterSemestre = $("filter-semestre"), filterTipo = $("filter-tipo");
+    const statusEl = $("loaded-status");
+    let allCertificates = [];
+
     const normalize = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[char]));
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#039;" }[char]));
+    const formatDate = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+
     function parseCSV(text) {
       const rows = []; let row = []; let value = ""; let quoted = false;
       for (let i = 0; i < text.length; i++) {
@@ -224,49 +205,110 @@
       if (value || row.length) { row.push(value); rows.push(row); }
       return rows.filter((current) => current.some((cell) => cell.trim()));
     }
-    function remoteRowsToCertificates(csv) {
+
+    function csvRowsToCertificates(csv) {
       const rows = parseCSV(csv); if (rows.length < 2) return [];
       const headers = rows[0].map((header) => normalize(header));
       const column = (names) => names.map(normalize).map((name) => headers.indexOf(name)).find((index) => index >= 0);
-      const nameIndex = column(["nome do aluno", "nome", "nome_limpo"]), eventIndex = column(["nome do certificado", "evento"]), semesterIndex = column(["semestre"]), programIndex = column(["evento", "programa"]), linkIndex = column(["link do certificado", "link", "url"]);
+      const nameIndex = column(["nome do aluno", "nome", "nome_limpo"]);
+      const eventIndex = column(["nome do certificado", "evento"]);
+      const semesterIndex = column(["semestre"]);
+      const programIndex = column(["programa"]);
+      const typeIndex = column(["tipo", "participacao", "tipo_participacao"]);
+      const linkIndex = column(["link do certificado", "link", "url", "link_pdf"]);
       if ([nameIndex, eventIndex, semesterIndex, linkIndex].some((index) => index === undefined)) return [];
-      return rows.slice(1).map((row) => ({ nome: row[nameIndex]?.trim(), evento: row[eventIndex]?.trim(), semestre: row[semesterIndex]?.trim(), programa: programIndex !== undefined ? row[programIndex]?.trim() : "", tipo: "Certificado", link: row[linkIndex]?.trim(), arquivo: `${(row[nameIndex] || "certificado").trim().replace(/\s+/g, "_")}.pdf` })).filter((cert) => cert.nome && cert.link);
+      return rows.slice(1).map((row) => {
+        const evento = row[eventIndex]?.trim();
+        return {
+          nome: row[nameIndex]?.trim(),
+          evento,
+          programa: programIndex !== undefined ? row[programIndex]?.trim() : evento,
+          semestre: row[semesterIndex]?.trim(),
+          tipo: typeIndex !== undefined ? row[typeIndex]?.trim() : "Certificado",
+          link: row[linkIndex]?.trim(),
+          arquivo: `${(row[nameIndex] || "certificado").trim().replace(/\s+/g, "_")}.pdf`
+        };
+      }).filter((cert) => cert.nome && cert.link);
     }
-    async function loadRemoteCertificates() {
-      $("loaded-status").textContent = "Atualizando pela planilha…";
-      for (const url of REMOTE_CSV_URLS) {
-        try {
-          const response = await fetch(`${url}${url.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
-          if (!response.ok) continue;
-          const remoteCertificates = remoteRowsToCertificates(await response.text());
-          if (!remoteCertificates.length) continue;
-          allCertificates = remoteCertificates; localStorage.setItem("unintaCertificates", JSON.stringify(remoteCertificates));
-          populateFilters(); render(); $("loaded-status").textContent = "Base atualizada";
-          return true;
-        } catch (error) { /* tenta a próxima fonte */ }
+
+    async function fetchSupabase() {
+      if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) return null;
+      const headers = { apikey: CONFIG.supabaseAnonKey, Authorization: `Bearer ${CONFIG.supabaseAnonKey}` };
+      const [certsResponse, versionResponse] = await Promise.all([
+        fetch(`${CONFIG.supabaseUrl}/rest/v1/certificados_publicos?select=nome,evento,programa,semestre,tipo,arquivo,link&limit=50000`, { headers, cache: "no-store" }),
+        fetch(`${CONFIG.supabaseUrl}/rest/v1/versoes?select=criado_em,total&ativa=eq.true`, { headers, cache: "no-store" })
+      ]);
+      if (!certsResponse.ok) throw new Error(`Supabase HTTP ${certsResponse.status}`);
+      const certs = await certsResponse.json();
+      if (!Array.isArray(certs) || !certs.length) throw new Error("Base publicada vazia");
+      let version = null;
+      try { const list = await versionResponse.json(); version = Array.isArray(list) ? list[0] : null; } catch { version = null; }
+      return { certs, version };
+    }
+
+    async function fetchFallbackCsv() {
+      if (!CONFIG.fallbackCsvUrl) return null;
+      const url = `${CONFIG.fallbackCsvUrl}${CONFIG.fallbackCsvUrl.includes("?") ? "&" : "?"}_=${Date.now()}`;
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) return null;
+      const certs = csvRowsToCertificates(await response.text());
+      return certs.length ? { certs, version: null } : null;
+    }
+
+    async function loadCertificates() {
+      statusEl.textContent = "Carregando base…";
+      let result = null;
+      try { result = await fetchSupabase(); } catch (error) { /* tenta a reserva */ }
+      if (!result) { try { result = await fetchFallbackCsv(); } catch (error) { /* sem base */ } }
+
+      if (!result) {
+        allCertificates = [];
+        statusEl.textContent = "Base indisponível";
+        render();
+        return;
       }
-      $("loaded-status").textContent = "Planilha indisponível; usando dados locais";
-      return false;
+
+      allCertificates = result.certs;
+      populateFilters();
+      render();
+      const stamp = result.version?.criado_em ? ` · atualizada em ${formatDate(result.version.criado_em)}` : "";
+      statusEl.textContent = `${allCertificates.length} certificados${stamp}`;
     }
 
     function setOptions(select, values, label) {
+      const unique = [...new Set(values.map((v) => String(v ?? "").trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
       select.innerHTML = `<option value="">${label}</option>`;
-      [...new Set(values.map((v) => String(v ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })).forEach((value) => {
-        const option = document.createElement("option"); option.value = value; option.textContent = value; select.appendChild(option);
+      unique.forEach((value) => {
+        const option = document.createElement("option");
+        option.value = value; option.textContent = value;
+        select.appendChild(option);
       });
+      select.hidden = unique.length < 2;
     }
+
     function populateFilters() {
       setOptions(filterPrograma, allCertificates.map((c) => c.programa), "Todos os programas");
       setOptions(filterSemestre, allCertificates.map((c) => c.semestre), "Todos os semestres");
       setOptions(filterTipo, allCertificates.map((c) => c.tipo), "Todos os tipos");
+      // Se "programa" repete exatamente "evento", o filtro seria redundante
+      const distinct = (list) => [...new Set(list.map((v) => String(v ?? "").trim()).filter(Boolean))].sort().join("|");
+      if (distinct(allCertificates.map((c) => c.programa)) === distinct(allCertificates.map((c) => c.evento))) {
+        filterPrograma.hidden = true;
+      }
     }
+
     function filteredCertificates() {
       const query = normalize(searchInput.value);
       return allCertificates.filter((cert) => {
         const searchable = [cert.nome, cert.evento, cert.programa, cert.semestre, cert.tipo].map(normalize).join(" ");
-        return (!query || searchable.includes(query)) && (!filterPrograma.value || cert.programa === filterPrograma.value) && (!filterSemestre.value || cert.semestre === filterSemestre.value) && (!filterTipo.value || cert.tipo === filterTipo.value);
+        return (!query || searchable.includes(query))
+          && (!filterPrograma.value || cert.programa === filterPrograma.value)
+          && (!filterSemestre.value || cert.semestre === filterSemestre.value)
+          && (!filterTipo.value || cert.tipo === filterTipo.value);
       });
     }
+
     function render() {
       const query = normalize(searchInput.value);
       if (!query) {
@@ -277,22 +319,35 @@
         return;
       }
       const results = filteredCertificates();
-      $("result-count").innerHTML = results.length ? `<strong>${results.length}</strong> ${results.length === 1 ? "certificado encontrado" : "certificados encontrados"}` : "Nenhum certificado encontrado";
+      $("result-count").innerHTML = results.length
+        ? `<strong>${results.length}</strong> ${results.length === 1 ? "certificado encontrado" : "certificados encontrados"}`
+        : "Nenhum certificado encontrado";
       certificateList.innerHTML = results.map((cert) => `<article class="certificate-card"><div class="card-top"><span class="card-icon" aria-hidden="true">▣</span><span class="semester">${escapeHtml(cert.semestre || "Semestre não informado")}</span></div><h3>${escapeHtml(cert.nome || "Sem nome")}</h3><div class="meta"><span><b>Evento:</b> ${escapeHtml(cert.evento || "Não informado")}</span><span><b>Programa:</b> ${escapeHtml(cert.programa || "Não informado")}</span><span><b>Participação:</b> ${escapeHtml(cert.tipo || "Não informado")}</span></div><div class="card-actions"><a class="view-link" href="${escapeHtml(cert.link || "#")}" target="_blank" rel="noopener">Visualizar</a><a class="download-link" href="${escapeHtml(cert.link || "#")}" download="${escapeHtml(cert.arquivo || "certificado.pdf")}">Baixar PDF</a><button class="share-link" type="button" data-share-url="${escapeHtml(cert.link || "")}" data-share-name="${escapeHtml(cert.nome || "Certificado")}">Compartilhar</button></div></article>`).join("");
       emptyState.innerHTML = `<div class="empty-icon">⌕</div><h3>Nenhum certificado encontrado</h3><p>Tente buscar apenas pelo primeiro nome ou limpe os filtros. Se ainda precisar de ajuda, entre em contato com a gestão.</p>`;
       emptyState.classList.toggle("show", results.length === 0);
     }
-    async function loadCertificates() {
-      try { allCertificates = JSON.parse(localStorage.getItem("unintaCertificates") || "null") || initialCertificates; } catch { allCertificates = initialCertificates; }
-      populateFilters(); render(); $("loaded-status").textContent = "Base pronta para consulta";
-      await loadRemoteCertificates();
+
+    function resetFilters() {
+      searchInput.value = ""; filterPrograma.value = ""; filterSemestre.value = ""; filterTipo.value = "";
+      $("clear-search").classList.remove("visible");
+      render();
     }
-    function resetFilters() { searchInput.value = ""; filterPrograma.value = ""; filterSemestre.value = ""; filterTipo.value = ""; $("clear-search").classList.remove("visible"); render(); }
-    [searchInput, filterPrograma, filterSemestre, filterTipo].forEach((element) => element.addEventListener("input", () => { $("clear-search").classList.toggle("visible", Boolean(searchInput.value)); render(); }));
+
+    [searchInput, filterPrograma, filterSemestre, filterTipo].forEach((element) => element.addEventListener("input", () => {
+      $("clear-search").classList.toggle("visible", Boolean(searchInput.value));
+      render();
+    }));
     $("clear-search").addEventListener("click", () => { searchInput.value = ""; $("clear-search").classList.remove("visible"); searchInput.focus(); render(); });
     $("clear-filters").addEventListener("click", resetFilters);
+
     let toastTimer;
-    function showToast(text) { const toast = $("toast"); toast.textContent = text; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2800); }
+    function showToast(text) {
+      const toast = $("toast");
+      toast.textContent = text; toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
     async function shareCertificate(button) {
       const url = button.dataset.shareUrl;
       const name = button.dataset.shareName || "Certificado";
@@ -309,47 +364,11 @@
         if (error.name !== "AbortError") showToast("Não foi possível compartilhar o certificado.");
       }
     }
-    certificateList.addEventListener("click", (event) => { const button = event.target.closest("[data-share-url]"); if (button) shareCertificate(button); });
+    certificateList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-share-url]");
+      if (button) shareCertificate(button);
+    });
 
-    const modal = $("update-modal"), fileInput = $("file-input"), message = $("update-message"), fileDrop = $("file-drop-area");
-    let pendingImport = null;
-    function renderImportHistory() {
-      let history = [];
-      try { history = JSON.parse(localStorage.getItem("unintaImportHistory") || "[]"); } catch { history = []; }
-      $("import-history").innerHTML = history.length ? `<strong>Últimas atualizações neste navegador</strong><ul>${history.slice(0, 3).map((item) => `<li>${escapeHtml(item.count)} certificados · ${escapeHtml(item.file)} · ${escapeHtml(item.date)}</li>`).join("")}</ul>` : "Nenhuma atualização local registrada ainda.";
-    }
-    function resetImportPreview() { pendingImport = null; $("import-preview").classList.remove("show"); $("import-preview").innerHTML = ""; $("confirm-import-button").hidden = true; }
-    $("open-update-modal").addEventListener("click", () => { modal.classList.add("open"); renderImportHistory(); resetImportPreview(); });
-    $("close-update-modal").addEventListener("click", () => modal.classList.remove("open"));
-    modal.addEventListener("click", (event) => { if (event.target === modal) modal.classList.remove("open"); });
-    fileInput.addEventListener("change", () => { $("file-name").textContent = fileInput.files[0]?.name || "Formatos aceitos: .xlsx, .xls e .csv"; resetImportPreview(); });
-    ["dragover", "dragenter"].forEach((eventName) => fileDrop.addEventListener(eventName, (event) => { event.preventDefault(); fileDrop.classList.add("dragging"); }));
-    ["dragleave", "drop"].forEach((eventName) => fileDrop.addEventListener(eventName, (event) => { event.preventDefault(); fileDrop.classList.remove("dragging"); }));
-    fileDrop.addEventListener("drop", (event) => { if (event.dataTransfer.files[0]) { fileInput.files = event.dataTransfer.files; $("file-name").textContent = event.dataTransfer.files[0].name; } });
-    function showMessage(text, type) { message.textContent = text; message.className = `message show ${type}`; }
-    $("process-file-button").addEventListener("click", () => {
-      const file = fileInput.files[0]; if (!file) return showMessage("Selecione um arquivo antes de continuar.", "error");
-      const reader = new FileReader(); reader.onload = (event) => { try {
-        const workbook = XLSX.read(new Uint8Array(event.target.result), { type: "array" }); const sheet = workbook.Sheets[workbook.SheetNames[0]]; const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-        const mappings = { nome_limpo: "nome", nome: "nome", semestre: "semestre", evento: "evento", tipo_participacao: "tipo", tipo: "tipo", participacao: "tipo", programa: "programa", nome_arquivo_pdf: "arquivo", arquivo: "arquivo", link_pdf: "link", link: "link", url: "link" };
-        const normalizedRows = rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [mappings[normalize(key).replaceAll(" ", "_")] || key, String(value).trim()])));
-        const imported = normalizedRows.filter((cert) => cert.nome && cert.link);
-        const invalidCount = normalizedRows.length - imported.length;
-        if (!imported.length) throw new Error("Nenhum registro válido foi encontrado.");
-        pendingImport = { imported, file: file.name };
-        $("import-preview").innerHTML = `<strong>Prévia pronta:</strong> ${imported.length} registros válidos${invalidCount ? ` e ${invalidCount} linhas ignoradas` : ""}.<ul><li>Exemplos: ${imported.slice(0, 3).map((cert) => escapeHtml(cert.nome)).join(", ")}</li><li>Confira os dados antes de confirmar.</li></ul>`;
-        $("import-preview").classList.add("show"); $("confirm-import-button").hidden = false; showMessage("Arquivo analisado. Confirme para substituir a base local.", "success");
-      } catch (error) { showMessage(error.message || "Não foi possível processar a planilha.", "error"); } }; reader.readAsArrayBuffer(file);
-    });
-    $("confirm-import-button").addEventListener("click", () => {
-      if (!pendingImport) return;
-      localStorage.setItem("unintaCertificates", JSON.stringify(pendingImport.imported));
-      let history = []; try { history = JSON.parse(localStorage.getItem("unintaImportHistory") || "[]"); } catch { history = []; }
-      history.unshift({ count: pendingImport.imported.length, file: pendingImport.file, date: new Date().toLocaleString("pt-BR") });
-      localStorage.setItem("unintaImportHistory", JSON.stringify(history.slice(0, 10)));
-      allCertificates = pendingImport.imported; populateFilters(); render(); $("loaded-status").textContent = `${allCertificates.length} certificados disponíveis`;
-      showMessage(`${allCertificates.length} certificados publicados neste navegador.`, "success"); renderImportHistory(); resetImportPreview(); fileInput.value = ""; $("file-name").textContent = "Formatos aceitos: .xlsx, .xls e .csv";
-    });
     let deferredInstallPrompt = null;
     const installButton = $("install-button");
     window.addEventListener("beforeinstallprompt", (event) => {
@@ -364,13 +383,12 @@
       deferredInstallPrompt = null;
       installButton.classList.remove("visible");
     });
-    window.addEventListener("appinstalled", () => {
-      deferredInstallPrompt = null;
-      installButton.classList.remove("visible");
-    });
-    if ("serviceWorker" in navigator) {
+    window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; installButton.classList.remove("visible"); });
+
+    if (navigator.serviceWorker) {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
     }
+
     loadCertificates();
   </script>
 </body>
