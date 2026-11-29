@@ -1,15 +1,13 @@
 /*
  * Configuração do Portal de Certificados.
  *
- * Preencha supabaseUrl e supabaseAnonKey com os dados do projeto Supabase
- * (Dashboard > Project Settings > API).
- *
- * A chave "anon" é pública por design: ela só permite ler a base publicada.
- * NUNCA coloque aqui a chave "service_role".
+ * Projeto Supabase: portal_certificados (us-east-1)
+ * A chave abaixo é a "publishable" (pública por design): só permite ler a base
+ * publicada. NUNCA coloque aqui a chave "service_role".
  */
 window.PORTAL_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://oupalpqsojtiaazvnwvu.supabase.co",
+  supabaseAnonKey: "sb_publishable_4FYRvRutQGXV4ac74LgsIg_4ahs40HE",
 
   // Reserva: usada apenas se o Supabase estiver indisponível ou vazio.
   // Mantém o portal no ar durante a migração.

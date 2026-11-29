@@ -77,6 +77,16 @@ where v.ativa = true;
 
 grant select on public.certificados_publicos to anon, authenticated;
 
+-- Privilégios de tabela (o Supabase não concede automaticamente em tabelas
+-- criadas via SQL; sem isto o PostgREST responde "permission denied").
+grant usage on schema public to anon, authenticated;
+grant select on public.versoes      to anon, authenticated;
+grant select on public.certificados to anon, authenticated;
+grant insert, update, delete on public.versoes      to authenticated;
+grant insert, update, delete on public.certificados to authenticated;
+grant select on public.admins to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 -- ------------------------------------------------------------
 -- 5. RLS: leitura pública só da versão ativa; escrita só admin
 -- ------------------------------------------------------------

@@ -14,7 +14,9 @@ Site estático (Vercel) + Supabase como backend. O visitante consulta a base pub
 
 Modelo de dados: cada publicação cria uma **versão** em `versoes` com os certificados em `certificados`. Só uma versão fica `ativa`. O portal público lê a visão `certificados_publicos`, que expõe apenas a versão ativa. Reativar uma versão antiga é um clique.
 
-## Configuração (uma vez)
+## Configuração (já feita neste projeto)
+
+O portal já está ligado ao projeto Supabase `oupalpqsojtiaazvnwvu` (`https://oupalpqsojtiaazvnwvu.supabase.co`), com o esquema aplicado e a conta de administração `pesquisaextensaopsicologia@fied.edu.br` criada. Os passos abaixo servem para recriar o ambiente do zero ou montar um segundo portal.
 
 1. **Criar o projeto** em [supabase.com](https://supabase.com) (plano gratuito).
 2. **Rodar o esquema:** abra *SQL Editor*, cole todo o conteúdo de `supabase/schema.sql` e execute.
