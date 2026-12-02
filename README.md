@@ -30,10 +30,10 @@ O portal já está ligado ao projeto Supabase `oupalpqsojtiaazvnwvu` (`https://o
 ## Uso diário
 
 1. Acesse `https://sistemacertificados.vercel.app/admin` e entre com e-mail e senha.
-2. **(Opcional) Envie os PDFs.** O nome do arquivo é a chave de ligação: `joao_silva.pdf` casa com a coluna `arquivo` (ou com o nome do aluno).
-3. **Envie a planilha** (.xlsx/.xls/.csv) ou clique em "Importar a planilha atual do Google".
-4. **Confira a prévia** (válidos, ignorados, quantos usam PDF enviado).
-5. **Publicar** — a troca é atômica: o portal só passa a mostrar a nova base quando todos os registros foram gravados. Se algo falhar, a versão incompleta é descartada e a base anterior continua no ar.
+2. **Envie os PDFs do evento** (caminho principal). Informe programa/evento e semestre uma vez para o lote. Cada PDF gera uma linha por aluno que aparece como autor no documento — todos apontando para o mesmo arquivo. A prévia mostra as linhas, permite corrigir nomes e remover linhas; repetidos (mesmo aluno e trabalho) são descartados.
+3. **Publicar** — o lote é **acrescentado** à base atual, e a troca é atômica: se algo falhar, a versão incompleta é descartada e a base anterior continua no ar.
+
+O modo planilha continua disponível em "Publicar por planilha (substitui a base inteira)", para quando a lista vier pronta num .xlsx/.csv. Nesse caso os PDFs já enviados têm prioridade sobre o link da planilha, e a ligação é pelo nome do aluno.
 
 ### Colunas reconhecidas na planilha
 
