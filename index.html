@@ -234,13 +234,21 @@
     async function fetchSupabase() {
       if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) return null;
       const headers = { apikey: CONFIG.supabaseAnonKey, Authorization: `Bearer ${CONFIG.supabaseAnonKey}` };
-      const [certsResponse, versionResponse] = await Promise.all([
-        fetch(`${CONFIG.supabaseUrl}/rest/v1/certificados_publicos?select=nome,evento,programa,semestre,tipo,arquivo,link&limit=50000`, { headers, cache: "no-store" }),
-        fetch(`${CONFIG.supabaseUrl}/rest/v1/versoes?select=criado_em,total&ativa=eq.true`, { headers, cache: "no-store" })
-      ]);
-      if (!certsResponse.ok) throw new Error(`Supabase HTTP ${certsResponse.status}`);
-      const certs = await certsResponse.json();
-      if (!Array.isArray(certs) || !certs.length) throw new Error("Base publicada vazia");
+      const versionPromise = fetch(`${CONFIG.supabaseUrl}/rest/v1/versoes?select=criado_em,total&ativa=eq.true`, { headers, cache: "no-store" });
+      // O Supabase devolve no máximo 1000 linhas por consulta, então a base é lida em páginas.
+      const PAGINA = 1000;
+      const certs = [];
+      for (let offset = 0; ; offset += PAGINA) {
+        const response = await fetch(`${CONFIG.supabaseUrl}/rest/v1/certificados_publicos?select=nome,evento,programa,semestre,tipo,arquivo,link&order=id.asc&limit=${PAGINA}&offset=${offset}`, { headers, cache: "no-store" });
+        if (!response.ok) throw new Error(`Supabase HTTP ${response.status}`);
+        const lote = await response.json();
+        if (!Array.isArray(lote) || !lote.length) break;
+        certs.push(...lote);
+        if (lote.length < PAGINA) break;
+        statusEl.textContent = `Carregando base… ${certs.length} certificados`;
+      }
+      if (!certs.length) throw new Error("Base publicada vazia");
+      const versionResponse = await versionPromise;
       let version = null;
       try { const list = await versionResponse.json(); version = Array.isArray(list) ? list[0] : null; } catch { version = null; }
       return { certs, version };
