@@ -9,8 +9,9 @@ window.PORTAL_CONFIG = {
   supabaseUrl: "https://oupalpqsojtiaazvnwvu.supabase.co",
   supabaseAnonKey: "sb_publishable_4FYRvRutQGXV4ac74LgsIg_4ahs40HE",
 
-  // Reserva: usada apenas se o Supabase estiver indisponível ou vazio.
-  // Mantém o portal no ar durante a migração.
+  // Planilha editada pela equipe (aba gid=250277242).
+  // Usada pelo botão "Importar a planilha atual do Google" no painel e como
+  // reserva do portal caso o Supabase fique indisponível ou vazio.
   fallbackCsvUrl:
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1jbF0BYrh8U8JD0MqLv-yKYbytGonnfwLomMzWlf9LVKycjZEQt62lNfpfBky2l8qXTa96PjmU5iC/pub?output=csv"
+    "https://docs.google.com/spreadsheets/d/1gJ5VIcQ9zn_uYSXDM0Z1uE41AOCLhYaH-xZyBOe7Soc/gviz/tq?tqx=out:csv&gid=250277242"
 };
