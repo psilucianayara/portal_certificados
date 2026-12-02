@@ -87,6 +87,9 @@
     details.alt[open] > summary { border-radius: 14px 14px 0 0; }
     details.alt > .card { margin-top: 0; border-radius: 0 0 18px 18px; border-top: 0; }
     .remove-row { border: 0; background: #fdecef; color: #9c2a3c; border-radius: 8px; width: 30px; height: 30px; font-weight: 900; cursor: pointer; }
+    .tag-dup { display: inline-block; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+    tr.is-dup td { background: #fffbeb; }
+    tr.is-dup input[type="checkbox"] { accent-color: #b45309; }
     @media (max-width: 620px) { main { padding: 18px 14px 60px; } .card { padding: 17px; border-radius: 16px; } .grid-3 { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -172,7 +175,7 @@
         <div class="stats" id="lote-stats"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Aluno</th><th>Trabalho</th><th>PDF</th><th></th></tr></thead>
+            <thead><tr><th>Incluir</th><th>Aluno</th><th>Trabalho</th><th>PDF</th><th></th></tr></thead>
             <tbody id="lote-body"></tbody>
           </table>
         </div>
@@ -265,6 +268,8 @@
     const normalize = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
     const keyOf = (name) => normalize(String(name || "").replace(/\.pdf$/i, "")).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    // Um certificado é o mesmo somente quando aluno, trabalho, programa e semestre coincidem.
+    const chaveDoCertificado = (r) => [r.nome, r.evento, r.programa, r.semestre].map(normalize).join("|");
     const fileNameFor = (name) => String(name || "certificado.pdf").replace(/\.pdf$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") + ".pdf";
     const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); } catch { return "—"; } };
     const CHUNK = 400;
@@ -545,58 +550,76 @@
       $("lote-input").value = "";
       await loadPdfs();
 
-      // Remove repetidos dentro do próprio lote (mesmo aluno + mesmo trabalho)
+      // O mesmo aluno pode ter vários certificados no mesmo evento (um por trabalho).
+      // Só é repetido quando aluno + trabalho + programa + semestre são iguais.
+      // A linha repetida continua na prévia, desmarcada, para você decidir.
       const vistos = new Set();
-      const unicas = [];
       let repetidas = 0;
       linhas.forEach((l) => {
-        const chave = `${normalize(l.nome)}|${normalize(l.evento)}`;
-        if (vistos.has(chave)) { repetidas++; return; }
+        const chave = chaveDoCertificado(l);
+        if (vistos.has(chave)) { l.repetida = true; repetidas++; return; }
         vistos.add(chave);
-        unicas.push(l);
       });
-      if (repetidas) problemas.push(`${repetidas} linha(s) repetidas no lote (mesmo aluno e trabalho em PDFs iguais) — foram ignoradas.`);
+      if (repetidas) problemas.push(`${repetidas} linha(s) iguais a outra do lote (mesmo aluno, trabalho, programa e semestre) — vieram desmarcadas; marque se for outro certificado.`);
 
-      lote = { linhas: unicas, problemas, programa, semestre, tipo, arquivos: files.length };
+      lote = { linhas, problemas, programa, semestre, tipo, arquivos: files.length };
       renderLote();
-      showMessage("lote-message", `${files.length} arquivo(s) analisado(s): ${unicas.length} certificado(s) para ${new Set(unicas.map((l) => normalize(l.nome))).size} aluno(s).`, problemas.length ? "info" : "success");
+      showMessage("lote-message", `${files.length} arquivo(s) analisado(s): ${linhas.length} certificado(s) para ${new Set(linhas.map((l) => normalize(l.nome))).size} aluno(s)${repetidas ? `, ${repetidas} desmarcado(s) por repetição` : ""}.`, problemas.length ? "info" : "success");
     }
 
     function renderLote() {
       if (!lote) return;
       $("lote-preview").classList.remove("hidden");
       const alunos = new Set(lote.linhas.map((l) => normalize(l.nome)));
-      const existentes = new Set(baseAtiva.map((r) => `${normalize(r.nome)}|${normalize(r.evento)}`));
-      const duplicadas = lote.linhas.filter((l) => existentes.has(`${normalize(l.nome)}|${normalize(l.evento)}`)).length;
+      const existentes = new Set(baseAtiva.map((r) => chaveDoCertificado(r)));
+      lote.linhas.forEach((l) => {
+        l.jaNaBase = existentes.has(chaveDoCertificado(l));
+        if (l.incluir === undefined) l.incluir = !l.repetida && !l.jaNaBase;
+      });
+      const duplicadas = lote.linhas.filter((l) => l.jaNaBase && !l.repetida).length;
 
       $("lote-hint").textContent = `${lote.programa} · ${lote.semestre} · ${lote.arquivos} PDF(s). A base atual (${baseAtiva.length}) é mantida e estes entram por cima.`;
       $("lote-stats").innerHTML = `
         <div class="stat"><span>Certificados</span><b>${lote.linhas.length}</b></div>
+        <div class="stat"><span>Selecionados</span><b id="lote-selecionados">${selecionadosDoLote()}</b></div>
         <div class="stat"><span>Alunos</span><b>${alunos.size}</b></div>
-        <div class="stat"><span>PDFs</span><b>${lote.arquivos}</b></div>
-        <div class="stat"><span>Já na base</span><b>${duplicadas}</b></div>`;
+        <div class="stat"><span>PDFs</span><b>${lote.arquivos}</b></div>`;
 
       $("lote-body").innerHTML = lote.linhas.map((l, i) => `
-        <tr>
+        <tr class="${l.repetida || l.jaNaBase ? "is-dup" : ""}">
+          <td><input type="checkbox" data-incluir="${i}" ${l.incluir ? "checked" : ""} aria-label="Incluir este certificado" /></td>
           <td><input type="text" data-nome="${i}" value="${escapeHtml(l.nome)}" aria-label="Nome do aluno" /></td>
-          <td class="trunc" title="${escapeHtml(l.evento)}">${escapeHtml(l.evento)}</td>
+          <td class="trunc" title="${escapeHtml(l.evento)}">${escapeHtml(l.evento)}${l.repetida ? ' <span class="tag-dup">repetido no lote</span>' : l.jaNaBase ? ' <span class="tag-dup">já na base</span>' : ""}</td>
           <td class="trunc" title="${escapeHtml(l.arquivo)}">${escapeHtml(l.origem)}</td>
           <td><button class="remove-row" type="button" data-remove="${i}" aria-label="Remover linha">×</button></td>
         </tr>`).join("");
 
       const warning = $("lote-warning");
       const avisos = [...lote.problemas];
-      if (duplicadas) avisos.push(`${duplicadas} certificado(s) já existem na base com o mesmo aluno e trabalho — serão ignorados para não duplicar.`);
+      if (duplicadas) avisos.push(`${duplicadas} certificado(s) já existem na base com o mesmo aluno, trabalho, programa e semestre — vieram desmarcados; marque se for outro certificado.`);
       if (avisos.length) {
         warning.classList.remove("hidden");
         warning.innerHTML = `<strong>Atenção</strong><ul class="plain">${avisos.slice(0, 8).map((t) => `<li>${escapeHtml(t)}</li>`).join("")}${avisos.length > 8 ? `<li>e mais ${avisos.length - 8}…</li>` : ""}</ul>`;
       } else warning.classList.add("hidden");
 
-      $("lote-publish").textContent = `Publicar ${lote.linhas.length} certificado(s)`;
-      $("lote-publish").disabled = lote.linhas.length === 0;
+      $("lote-publish").textContent = `Publicar ${selecionadosDoLote()} certificado(s)`;
+      $("lote-publish").disabled = selecionadosDoLote() === 0;
       hideMessage("lote-publish-message");
       $("lote-preview").scrollIntoView({ behavior: "smooth", block: "start" });
     }
+
+    function selecionadosDoLote() {
+      return lote ? lote.linhas.filter((l) => l.incluir && l.nome.trim()).length : 0;
+    }
+
+    $("lote-body").addEventListener("change", (event) => {
+      const box = event.target.closest("[data-incluir]");
+      if (!box || !lote) return;
+      lote.linhas[Number(box.dataset.incluir)].incluir = box.checked;
+      $("lote-selecionados").textContent = selecionadosDoLote();
+      $("lote-publish").textContent = `Publicar ${selecionadosDoLote()} certificado(s)`;
+      $("lote-publish").disabled = selecionadosDoLote() === 0;
+    });
 
     $("lote-body").addEventListener("input", (event) => {
       const input = event.target.closest("[data-nome]");
@@ -633,10 +656,15 @@
 
     $("lote-publish").addEventListener("click", async () => {
       if (!lote || !lote.linhas.length) return;
-      const novos = lote.linhas.filter((l) => l.nome.trim());
-      const existentes = new Set(baseAtiva.map((r) => `${normalize(r.nome)}|${normalize(r.evento)}`));
-      const filtrados = novos.filter((l) => !existentes.has(`${normalize(l.nome)}|${normalize(l.evento)}`));
-      if (!filtrados.length) return showMessage("lote-publish-message", "Todos os certificados deste lote já estão na base.", "info");
+      const vistos = new Set();
+      const filtrados = lote.linhas.filter((l) => {
+        if (!l.incluir || !l.nome.trim()) return false;
+        const chave = chaveDoCertificado(l);
+        if (vistos.has(chave)) return false;
+        vistos.add(chave);
+        return true;
+      });
+      if (!filtrados.length) return showMessage("lote-publish-message", "Nenhum certificado marcado para incluir.", "info");
       if (!confirm(`Publicar ${filtrados.length} certificado(s) de ${lote.programa}? A base atual (${baseAtiva.length}) continua e estes entram por cima.`)) return;
 
       const button = $("lote-publish");
