@@ -8,6 +8,7 @@
   <link rel="icon" href="/icons/icon-192.png" type="image/png" />
   <title>Área administrativa | Portal de Certificados UNINTA</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <style>
     :root {
@@ -53,7 +54,7 @@
     .msg.success { background: #e6f6ef; color: #0f6b4c; }
     .msg.error { background: #fdecef; color: #9c2a3c; }
     .msg.info { background: var(--blue-soft); color: #17488f; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
     .stat { background: #fbfdff; border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px; }
     .stat b { display: block; font-size: 1.35rem; letter-spacing: -.03em; }
     .stat span { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 800; }
@@ -61,6 +62,7 @@
     th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
     th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
     td.trunc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td input[type=text] { min-height: 36px; font-size: .84rem; padding: 0 9px; }
     .pill { display: inline-block; border-radius: 999px; padding: 3px 9px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
     .pill.ok { background: #e6f6ef; color: #0f6b4c; }
     .pill.warn { background: #fff5e2; color: #96620a; }
@@ -72,12 +74,20 @@
     .login-wrap { max-width: 420px; margin: 8vh auto; }
     .login-wrap .card { padding: 28px; }
     .field { margin-bottom: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
     .footer-note { color: var(--muted); font-size: .78rem; text-align: center; margin-top: 26px; }
     .progress { height: 6px; border-radius: 999px; background: #e8eef6; overflow: hidden; margin-top: 12px; }
     .progress > div { height: 100%; width: 0; background: var(--blue); transition: width .25s; }
     ul.plain { margin: 8px 0 0; padding-left: 18px; font-size: .84rem; color: var(--muted); }
     .warn-box { background: #fff5e2; color: #7a5007; border-radius: 12px; padding: 11px 14px; font-size: .84rem; margin-top: 14px; }
-    @media (max-width: 560px) { main { padding: 18px 14px 60px; } .card { padding: 17px; border-radius: 16px; } }
+    details.alt { margin-top: 18px; }
+    details.alt > summary { cursor: pointer; font-weight: 800; font-size: .9rem; color: var(--navy); padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: 14px; list-style: none; }
+    details.alt > summary::-webkit-details-marker { display: none; }
+    details.alt > summary::after { content: " ›"; color: var(--blue); }
+    details.alt[open] > summary { border-radius: 14px 14px 0 0; }
+    details.alt > .card { margin-top: 0; border-radius: 0 0 18px 18px; border-top: 0; }
+    .remove-row { border: 0; background: #fdecef; color: #9c2a3c; border-radius: 8px; width: 30px; height: 30px; font-weight: 900; cursor: pointer; }
+    @media (max-width: 620px) { main { padding: 18px 14px 60px; } .card { padding: 17px; border-radius: 16px; } .grid-3 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -95,7 +105,7 @@
   </header>
 
   <main>
-    <!-- Tela de login -->
+    <!-- Login -->
     <section id="login-view" class="login-wrap hidden">
       <div class="card">
         <h1>Entrar</h1>
@@ -119,7 +129,7 @@
     <!-- Painel -->
     <section id="panel-view" class="hidden">
       <h1>Publicar certificados</h1>
-      <p class="subtitle">Envie os PDFs, envie a planilha, confira a prévia e publique. O portal dos visitantes passa a mostrar a nova base imediatamente.</p>
+      <p class="subtitle">Envie os PDFs do evento, confira o que o painel leu de cada documento e publique. O portal dos visitantes é atualizado na hora.</p>
 
       <div class="card" id="status-card">
         <h2>Base publicada</h2>
@@ -127,60 +137,97 @@
         <div class="stats" id="status-stats"></div>
       </div>
 
+      <!-- Modo PDF -->
       <div class="card">
-        <h2><span class="step">1</span>Enviar os PDFs (opcional)</h2>
-        <p class="hint">Se a planilha já traz o link de cada certificado (Drive, por exemplo), pode pular esta etapa. Os arquivos enviados ficam num repositório público do Supabase e são ligados à planilha pelo nome do arquivo.</p>
-        <label class="drop" id="pdf-drop" for="pdf-input">
-          <input id="pdf-input" type="file" accept="application/pdf" multiple />
-          <strong>Escolher PDFs</strong>
-          <span id="pdf-drop-label">Arraste vários arquivos ou toque para selecionar</span>
-        </label>
-        <div class="progress hidden" id="pdf-progress"><div></div></div>
-        <div class="msg" id="pdf-message" role="status"></div>
-        <ul class="plain" id="pdf-list"></ul>
-      </div>
-
-      <div class="card">
-        <h2><span class="step">2</span>Enviar a planilha</h2>
-        <p class="hint">Envie o arquivo direto do celular ou do computador — a primeira aba é usada e nada é publicado até você confirmar na prévia.</p>
-        <label class="drop" id="sheet-drop" for="sheet-input">
-          <input id="sheet-input" type="file" accept=".xlsx,.xls,.csv" />
-          <strong>Escolher planilha</strong>
-          <span id="sheet-drop-label">Formatos aceitos: .xlsx, .xls e .csv</span>
-        </label>
-        <div class="row" style="margin-top:14px">
-          <button class="secondary" id="import-google" type="button">Importar a planilha atual do Google</button>
+        <h2>Enviar os PDFs do evento</h2>
+        <p class="hint">Cada PDF gera uma linha por aluno que aparece como autor no documento — todos apontam para o mesmo arquivo. Informe o programa e o semestre uma única vez para o lote.</p>
+        <div class="grid-3">
+          <div>
+            <label for="lote-programa">Programa / evento</label>
+            <input id="lote-programa" type="text" list="lista-programas" placeholder="Ex.: VI Semana Acadêmica" />
+          </div>
+          <div>
+            <label for="lote-semestre">Semestre</label>
+            <input id="lote-semestre" type="text" list="lista-semestres" placeholder="Ex.: 2026.1" />
+          </div>
+          <div>
+            <label for="lote-tipo">Participação</label>
+            <input id="lote-tipo" type="text" value="Certificado" />
+          </div>
         </div>
-        <details style="margin-top:16px">
-          <summary style="cursor:pointer;font-size:.84rem;font-weight:700;color:var(--muted)">Colunas reconhecidas no arquivo</summary>
-          <ul class="plain">
-            <li><b>nome do aluno</b> (ou nome)</li>
-            <li><b>nome do certificado</b> (ou evento)</li>
-            <li><b>semestre</b>, <b>programa</b>, <b>tipo</b> (ou participação)</li>
-            <li><b>arquivo</b> (ou nome_arquivo_pdf) e <b>link</b> (ou link_pdf)</li>
-          </ul>
-        </details>
-        <div class="msg" id="sheet-message" role="status"></div>
+        <datalist id="lista-programas"></datalist>
+        <datalist id="lista-semestres"></datalist>
+        <label class="drop" id="lote-drop" for="lote-input">
+          <input id="lote-input" type="file" accept="application/pdf" multiple />
+          <strong>Escolher os PDFs</strong>
+          <span id="lote-drop-label">Arraste vários arquivos ou toque para selecionar</span>
+        </label>
+        <div class="progress hidden" id="lote-progress"><div></div></div>
+        <div class="msg" id="lote-message" role="status"></div>
       </div>
 
-      <div class="card hidden" id="preview-card">
-        <h2><span class="step">3</span>Conferir e publicar</h2>
-        <p class="hint" id="preview-hint"></p>
-        <div class="stats" id="preview-stats"></div>
+      <div class="card hidden" id="lote-preview">
+        <h2><span class="step">2</span>Conferir e publicar</h2>
+        <p class="hint" id="lote-hint"></p>
+        <div class="stats" id="lote-stats"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Nome</th><th>Evento</th><th>Semestre</th><th>Documento</th></tr></thead>
-            <tbody id="preview-body"></tbody>
+            <thead><tr><th>Aluno</th><th>Trabalho</th><th>PDF</th><th></th></tr></thead>
+            <tbody id="lote-body"></tbody>
           </table>
         </div>
-        <div class="warn-box hidden" id="preview-warning"></div>
+        <div class="warn-box hidden" id="lote-warning"></div>
         <div class="row" style="margin-top:18px">
-          <button class="primary" id="publish-button" type="button">Publicar esta base</button>
-          <button class="secondary" id="cancel-preview" type="button">Cancelar</button>
+          <button class="primary" id="lote-publish" type="button">Publicar</button>
+          <button class="secondary" id="lote-cancel" type="button">Cancelar</button>
         </div>
-        <div class="progress hidden" id="publish-progress"><div></div></div>
-        <div class="msg" id="publish-message" role="status"></div>
+        <div class="progress hidden" id="lote-publish-progress"><div></div></div>
+        <div class="msg" id="lote-publish-message" role="status"></div>
       </div>
+
+      <!-- Modo planilha -->
+      <details class="alt" id="sheet-mode">
+        <summary>Publicar por planilha (substitui a base inteira)</summary>
+        <div class="card">
+          <p class="hint">Use quando a lista vier pronta numa planilha. A primeira aba é usada e a nova base <b>substitui</b> a atual — diferente do envio por PDF, que acrescenta.</p>
+          <label class="drop" id="sheet-drop" for="sheet-input">
+            <input id="sheet-input" type="file" accept=".xlsx,.xls,.csv" />
+            <strong>Escolher planilha</strong>
+            <span id="sheet-drop-label">Formatos aceitos: .xlsx, .xls e .csv</span>
+          </label>
+          <div class="row" style="margin-top:14px">
+            <button class="secondary" id="import-google" type="button">Importar a planilha atual do Google</button>
+          </div>
+          <details style="margin-top:16px">
+            <summary style="cursor:pointer;font-size:.84rem;font-weight:700;color:var(--muted)">Colunas reconhecidas no arquivo</summary>
+            <ul class="plain">
+              <li><b>nome do aluno</b> (ou nome)</li>
+              <li><b>nome do certificado</b> (ou evento)</li>
+              <li><b>semestre</b>, <b>programa</b>, <b>tipo</b> (ou participação)</li>
+              <li><b>arquivo</b> (ou nome_arquivo_pdf) e <b>link</b> (ou link_pdf)</li>
+            </ul>
+          </details>
+          <div class="msg" id="sheet-message" role="status"></div>
+
+          <div class="hidden" id="preview-card" style="margin-top:18px">
+            <p class="hint" id="preview-hint"></p>
+            <div class="stats" id="preview-stats"></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nome</th><th>Evento</th><th>Semestre</th><th>Documento</th></tr></thead>
+                <tbody id="preview-body"></tbody>
+              </table>
+            </div>
+            <div class="warn-box hidden" id="preview-warning"></div>
+            <div class="row" style="margin-top:18px">
+              <button class="primary" id="publish-button" type="button">Publicar esta base</button>
+              <button class="secondary" id="cancel-preview" type="button">Cancelar</button>
+            </div>
+            <div class="progress hidden" id="publish-progress"><div></div></div>
+            <div class="msg" id="publish-message" role="status"></div>
+          </div>
+        </div>
+      </details>
 
       <div class="card">
         <h2>Histórico de publicações</h2>
@@ -221,7 +268,11 @@
     const fileNameFor = (name) => String(name || "certificado.pdf").replace(/\.pdf$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") + ".pdf";
     const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); } catch { return "—"; } };
     const CHUNK = 400;
+    const BUCKET = "certificados";
 
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
     if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) {
       $("config-note").innerHTML = "Supabase ainda não configurado: preencha <code>portal-config.js</code> com a URL e a chave pública (anon) do projeto.";
     }
@@ -230,6 +281,8 @@
     let user = null;
     let pdfMap = new Map();
     let pending = null;
+    let baseAtiva = [];
+    let lote = null;
 
     function showMessage(el, text, type) {
       const node = typeof el === "string" ? $(el) : el;
@@ -242,6 +295,13 @@
       if (pct === null) { bar.classList.add("hidden"); bar.firstElementChild.style.width = "0"; return; }
       bar.classList.remove("hidden");
       bar.firstElementChild.style.width = `${Math.max(2, Math.min(100, pct))}%`;
+    }
+    function friendlyError(error) {
+      if (!error) return "Erro desconhecido.";
+      if (error.code === "42501" || /permission denied|row-level security|não autorizado/i.test(error.message || "")) {
+        return "Sua conta entrou, mas não tem permissão de administradora. Peça para incluir seu e-mail na tabela admins.";
+      }
+      return error.message || String(error);
     }
 
     // ---------------- Sessão ----------------
@@ -263,20 +323,9 @@
       $("logout-button").classList.toggle("hidden", !logged);
       if (logged) {
         $("account-email").textContent = `Conectada como ${user.email}. A senha só pode ser alterada por aqui ou no painel do Supabase.`;
-        loadStatus(); loadHistory();
+        loadStatus(); loadHistory(); loadPdfs(); loadBaseAtiva();
       }
     }
-
-    $("change-password").addEventListener("click", async () => {
-      const value = $("new-password").value;
-      if (value.length < 8) return showMessage("account-message", "Use pelo menos 8 caracteres.", "error");
-      $("change-password").disabled = true;
-      const { error } = await sb.auth.updateUser({ password: value });
-      $("change-password").disabled = false;
-      if (error) return showMessage("account-message", `Não foi possível alterar: ${error.message}`, "error");
-      $("new-password").value = "";
-      showMessage("account-message", "Senha alterada. Use a nova senha no próximo acesso.", "success");
-    });
 
     $("login-form").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -289,26 +338,31 @@
       if (error) {
         const text = normalize(error.message).includes("invalid login") ? "E-mail ou senha incorretos." : `Não foi possível entrar: ${error.message}`;
         showMessage("login-message", text, "error");
-      } else {
-        $("password").value = "";
-      }
+      } else $("password").value = "";
     });
 
-    $("logout-button").addEventListener("click", async () => { await sb.auth.signOut(); pdfMap = new Map(); pending = null; $("preview-card").classList.add("hidden"); });
+    $("logout-button").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      pdfMap = new Map(); pending = null; lote = null; baseAtiva = [];
+      $("lote-preview").classList.add("hidden"); $("preview-card").classList.add("hidden");
+    });
 
-    // ---------------- Status e histórico ----------------
-    function friendlyError(error) {
-      if (!error) return "Erro desconhecido.";
-      if (error.code === "42501" || /permission denied|row-level security|não autorizado/i.test(error.message || "")) {
-        return "Sua conta entrou, mas não tem permissão de administradora. Peça para incluir seu e-mail na tabela admins (ou no schema.sql).";
-      }
-      return error.message || String(error);
-    }
+    $("change-password").addEventListener("click", async () => {
+      const value = $("new-password").value;
+      if (value.length < 8) return showMessage("account-message", "Use pelo menos 8 caracteres.", "error");
+      $("change-password").disabled = true;
+      const { error } = await sb.auth.updateUser({ password: value });
+      $("change-password").disabled = false;
+      if (error) return showMessage("account-message", `Não foi possível alterar: ${error.message}`, "error");
+      $("new-password").value = "";
+      showMessage("account-message", "Senha alterada. Use a nova senha no próximo acesso.", "success");
+    });
 
+    // ---------------- Status, base e histórico ----------------
     async function loadStatus() {
       const { data, error } = await sb.from("versoes").select("id,arquivo,total,ativa,criado_em").eq("ativa", true).maybeSingle();
       if (error) { $("status-hint").textContent = friendlyError(error); $("status-stats").innerHTML = ""; return; }
-      if (!data) { $("status-hint").textContent = "Nenhuma base publicada ainda. Publique a primeira para o portal começar a mostrar os certificados."; $("status-stats").innerHTML = ""; return; }
+      if (!data) { $("status-hint").textContent = "Nenhuma base publicada ainda."; $("status-stats").innerHTML = ""; return; }
       $("status-hint").textContent = "Esta é a versão que os visitantes estão vendo agora.";
       $("status-stats").innerHTML = `
         <div class="stat"><span>Certificados</span><b>${data.total}</b></div>
@@ -334,44 +388,288 @@
     $("history-body").addEventListener("click", async (event) => {
       const button = event.target.closest("[data-activate]");
       if (!button) return;
-      button.disabled = true;
-      button.textContent = "Ativando…";
+      button.disabled = true; button.textContent = "Ativando…";
       const { error } = await sb.rpc("publicar_versao", { p_versao: button.dataset.activate });
       if (error) { showMessage("history-message", friendlyError(error), "error"); button.disabled = false; button.textContent = "Reativar"; return; }
       showMessage("history-message", "Versão anterior reativada. O portal já mostra essa base.", "success");
-      loadStatus(); loadHistory();
+      loadStatus(); loadHistory(); loadBaseAtiva();
     });
 
-    // ---------------- PDFs ----------------
-    $("pdf-input").addEventListener("change", () => uploadPdfs([...$("pdf-input").files]));
-    ["dragover", "dragenter"].forEach((ev) => $("pdf-drop").addEventListener(ev, (e) => { e.preventDefault(); $("pdf-drop").classList.add("dragging"); }));
-    ["dragleave", "drop"].forEach((ev) => $("pdf-drop").addEventListener(ev, (e) => { e.preventDefault(); $("pdf-drop").classList.remove("dragging"); }));
-    $("pdf-drop").addEventListener("drop", (e) => { const files = [...e.dataTransfer.files].filter((f) => /pdf$/i.test(f.name)); if (files.length) uploadPdfs(files); });
-
-    async function uploadPdfs(files) {
-      if (!files.length) return;
-      if (!user) return showMessage("pdf-message", "Entre na sua conta antes de enviar arquivos.", "error");
-      hideMessage("pdf-message");
-      let ok = 0; const failures = [];
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        setProgress("pdf-progress", ((i + 1) / files.length) * 100);
-        const path = `pdf/${fileNameFor(file.name)}`;
-        const { error } = await sb.storage.from("certificados").upload(path, file, { upsert: true, contentType: "application/pdf" });
-        if (error) { failures.push(`${file.name}: ${error.message}`); continue; }
-        const { data } = sb.storage.from("certificados").getPublicUrl(path);
-        pdfMap.set(keyOf(file.name), data.publicUrl);
-        ok++;
+    async function loadBaseAtiva() {
+      baseAtiva = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from("certificados_publicos")
+          .select("nome,evento,programa,semestre,tipo,arquivo,link")
+          .range(from, from + 999);
+        if (error || !data || !data.length) break;
+        baseAtiva = baseAtiva.concat(data);
+        if (data.length < 1000) break;
       }
-      setProgress("pdf-progress", null);
-      $("pdf-input").value = "";
-      if (ok) showMessage("pdf-message", `${ok} PDF(s) enviado(s)${failures.length ? ` e ${failures.length} com falha` : ""}. ${pending ? "A prévia foi atualizada com esses links." : "Agora envie a planilha."}`, failures.length ? "info" : "success");
-      else showMessage("pdf-message", `Nenhum arquivo foi enviado. ${failures[0] || ""}`, "error");
-      $("pdf-list").innerHTML = [...pdfMap.keys()].slice(0, 8).map((k) => `<li>${escapeHtml(k)}</li>`).join("") + (pdfMap.size > 8 ? `<li>+ ${pdfMap.size - 8} outros</li>` : "");
-      if (pending) buildPreview(pending.raw, pending.fileName);
+      const programas = [...new Set(baseAtiva.map((r) => r.programa).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const semestres = [...new Set(baseAtiva.map((r) => r.semestre).filter(Boolean))].sort().reverse();
+      $("lista-programas").innerHTML = programas.map((p) => `<option value="${escapeHtml(p)}"></option>`).join("");
+      $("lista-semestres").innerHTML = semestres.map((s) => `<option value="${escapeHtml(s)}"></option>`).join("");
+      if (!$("lote-semestre").value && semestres.length) $("lote-semestre").value = semestres[0];
     }
 
-    // ---------------- Planilha ----------------
+    // ---------------- PDFs no bucket ----------------
+    function renderPdfList() {
+      const total = pdfMap.size;
+      $("lote-drop-label").textContent = total
+        ? `${total} PDF(s) já no portal · arraste mais ou toque para selecionar`
+        : "Arraste vários arquivos ou toque para selecionar";
+    }
+
+    async function loadPdfs() {
+      pdfMap = new Map();
+      let offset = 0;
+      try {
+        for (;;) {
+          const { data, error } = await sb.storage.from(BUCKET).list("pdf", { limit: 200, offset });
+          if (error || !data || !data.length) break;
+          data.forEach((item) => {
+            const url = sb.storage.from(BUCKET).getPublicUrl(`pdf/${item.name}`).data.publicUrl;
+            pdfMap.set(keyOf(item.name), url);
+          });
+          if (data.length < 200) break;
+          offset += data.length;
+        }
+      } catch (error) { /* segue vazio */ }
+      renderPdfList();
+    }
+
+    // ---------------- Leitura do PDF ----------------
+    async function textoDoPdf(file) {
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+      const paginas = [];
+      for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        paginas.push(content.items.map((i) => i.str).join(" "));
+      }
+      return paginas;
+    }
+
+    function limparTexto(t) {
+      return String(t || "")
+        .replace(/\u00a0/g, " ")
+        .replace(/\s+/g, " ")
+        .replace(/\s+([”"])/g, "$1")
+        .replace(/([“"])\s+/g, "$1")
+        .trim();
+    }
+
+    function lerCertificado(textoBruto) {
+      const t = limparTexto(textoBruto);
+      let titulo = "";
+      const mt = t.match(/intitulado\s*[“"]([^”"]+)[”"]/i);
+      if (mt) {
+        titulo = mt[1];
+        const resto = t.slice(t.indexOf(mt[0]) + mt[0].length);
+        if (/^\s*:/.test(resto)) {
+          const cont = resto.match(/^\s*:\s*([^”"]+)[”"]/);
+          if (cont) titulo += ": " + cont[1];
+        }
+      }
+      let autores = [];
+      const ma = t.match(/(?:de\s+)?autoria\s+de[,\s]+(.+?)\s*,?\s*sob\s+orienta/i);
+      if (ma) {
+        autores = ma[1].split(/\s*,\s*|\s+e\s+/i)
+          .map((s) => s.replace(/[.;]+$/, "").trim())
+          .filter((s) => s.split(" ").length >= 2 && !/^(sob|orienta)/i.test(s));
+      }
+      const evento = (t.match(/apresentado\s+na\s+([^,]+),/i) || [])[1] || "";
+      return { titulo: limparTexto(titulo), autores, evento: limparTexto(evento) };
+    }
+
+    function tituloAPartirDoArquivo(nome) {
+      return String(nome || "").replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    // ---------------- Lote por PDF ----------------
+    $("lote-input").addEventListener("change", () => analisarLote([...$("lote-input").files]));
+    ["dragover", "dragenter"].forEach((ev) => $("lote-drop").addEventListener(ev, (e) => { e.preventDefault(); $("lote-drop").classList.add("dragging"); }));
+    ["dragleave", "drop"].forEach((ev) => $("lote-drop").addEventListener(ev, (e) => { e.preventDefault(); $("lote-drop").classList.remove("dragging"); }));
+    $("lote-drop").addEventListener("drop", (e) => analisarLote([...e.dataTransfer.files].filter((f) => /pdf$/i.test(f.name))));
+
+    async function analisarLote(files) {
+      if (!files.length) return;
+      if (!user) return showMessage("lote-message", "Entre na sua conta antes de enviar arquivos.", "error");
+      const programa = $("lote-programa").value.trim();
+      const semestre = $("lote-semestre").value.trim();
+      const tipo = $("lote-tipo").value.trim() || "Certificado";
+      if (!programa) return showMessage("lote-message", "Informe o programa ou evento deste lote (ex.: VI Semana Acadêmica).", "error");
+      if (!semestre) return showMessage("lote-message", "Informe o semestre deste lote (ex.: 2026.1).", "error");
+
+      hideMessage("lote-message");
+      const linhas = [];
+      const problemas = [];
+      const pdfs = new Set();
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setProgress("lote-progress", ((i + 1) / files.length) * 90);
+        try {
+          const path = `pdf/${fileNameFor(file.name)}`;
+          const { error } = await sb.storage.from(BUCKET).upload(path, file, { upsert: true, contentType: "application/pdf" });
+          if (error) throw error;
+          const link = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+          pdfs.add(file.name);
+
+          const paginas = await textoDoPdf(file);
+          let achou = false;
+          paginas.forEach((texto) => {
+            const { titulo, autores } = lerCertificado(texto);
+            if (!autores.length) return;
+            achou = true;
+            const tituloFinal = titulo || tituloAPartirDoArquivo(file.name);
+            autores.forEach((autor) => linhas.push({
+              nome: autor, evento: tituloFinal, programa, semestre, tipo,
+              arquivo: fileNameFor(file.name), link, origem: file.name
+            }));
+          });
+          if (!achou) {
+            problemas.push(`${file.name}: não encontrei autores no texto — ajuste o nome na prévia ou remova a linha.`);
+            linhas.push({
+              nome: tituloAPartirDoArquivo(file.name), evento: tituloAPartirDoArquivo(file.name), programa, semestre, tipo,
+              arquivo: fileNameFor(file.name), link, origem: file.name, revisar: true
+            });
+          }
+        } catch (error) {
+          problemas.push(`${file.name}: ${error.message || error}`);
+        }
+      }
+
+      setProgress("lote-progress", null);
+      $("lote-input").value = "";
+      await loadPdfs();
+
+      // Remove repetidos dentro do próprio lote (mesmo aluno + mesmo trabalho)
+      const vistos = new Set();
+      const unicas = [];
+      let repetidas = 0;
+      linhas.forEach((l) => {
+        const chave = `${normalize(l.nome)}|${normalize(l.evento)}`;
+        if (vistos.has(chave)) { repetidas++; return; }
+        vistos.add(chave);
+        unicas.push(l);
+      });
+      if (repetidas) problemas.push(`${repetidas} linha(s) repetidas no lote (mesmo aluno e trabalho em PDFs iguais) — foram ignoradas.`);
+
+      lote = { linhas: unicas, problemas, programa, semestre, tipo, arquivos: files.length };
+      renderLote();
+      showMessage("lote-message", `${files.length} arquivo(s) analisado(s): ${unicas.length} certificado(s) para ${new Set(unicas.map((l) => normalize(l.nome))).size} aluno(s).`, problemas.length ? "info" : "success");
+    }
+
+    function renderLote() {
+      if (!lote) return;
+      $("lote-preview").classList.remove("hidden");
+      const alunos = new Set(lote.linhas.map((l) => normalize(l.nome)));
+      const existentes = new Set(baseAtiva.map((r) => `${normalize(r.nome)}|${normalize(r.evento)}`));
+      const duplicadas = lote.linhas.filter((l) => existentes.has(`${normalize(l.nome)}|${normalize(l.evento)}`)).length;
+
+      $("lote-hint").textContent = `${lote.programa} · ${lote.semestre} · ${lote.arquivos} PDF(s). A base atual (${baseAtiva.length}) é mantida e estes entram por cima.`;
+      $("lote-stats").innerHTML = `
+        <div class="stat"><span>Certificados</span><b>${lote.linhas.length}</b></div>
+        <div class="stat"><span>Alunos</span><b>${alunos.size}</b></div>
+        <div class="stat"><span>PDFs</span><b>${lote.arquivos}</b></div>
+        <div class="stat"><span>Já na base</span><b>${duplicadas}</b></div>`;
+
+      $("lote-body").innerHTML = lote.linhas.map((l, i) => `
+        <tr>
+          <td><input type="text" data-nome="${i}" value="${escapeHtml(l.nome)}" aria-label="Nome do aluno" /></td>
+          <td class="trunc" title="${escapeHtml(l.evento)}">${escapeHtml(l.evento)}</td>
+          <td class="trunc" title="${escapeHtml(l.arquivo)}">${escapeHtml(l.origem)}</td>
+          <td><button class="remove-row" type="button" data-remove="${i}" aria-label="Remover linha">×</button></td>
+        </tr>`).join("");
+
+      const warning = $("lote-warning");
+      const avisos = [...lote.problemas];
+      if (duplicadas) avisos.push(`${duplicadas} certificado(s) já existem na base com o mesmo aluno e trabalho — serão ignorados para não duplicar.`);
+      if (avisos.length) {
+        warning.classList.remove("hidden");
+        warning.innerHTML = `<strong>Atenção</strong><ul class="plain">${avisos.slice(0, 8).map((t) => `<li>${escapeHtml(t)}</li>`).join("")}${avisos.length > 8 ? `<li>e mais ${avisos.length - 8}…</li>` : ""}</ul>`;
+      } else warning.classList.add("hidden");
+
+      $("lote-publish").textContent = `Publicar ${lote.linhas.length} certificado(s)`;
+      $("lote-publish").disabled = lote.linhas.length === 0;
+      hideMessage("lote-publish-message");
+      $("lote-preview").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    $("lote-body").addEventListener("input", (event) => {
+      const input = event.target.closest("[data-nome]");
+      if (!input || !lote) return;
+      lote.linhas[Number(input.dataset.nome)].nome = input.value;
+    });
+    $("lote-body").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove]");
+      if (!button || !lote) return;
+      lote.linhas.splice(Number(button.dataset.remove), 1);
+      renderLote();
+    });
+    $("lote-cancel").addEventListener("click", () => { lote = null; $("lote-preview").classList.add("hidden"); });
+
+    async function criarVersao(arquivo, total) {
+      const { data, error } = await sb.from("versoes")
+        .insert({ arquivo, total, criado_por: user?.email || null })
+        .select("id").single();
+      if (error) throw error;
+      return data.id;
+    }
+
+    async function inserirCertificados(versaoId, rows, onProgress) {
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        const slice = rows.slice(i, i + CHUNK).map((r) => ({
+          versao_id: versaoId, nome: r.nome, evento: r.evento, programa: r.programa,
+          semestre: r.semestre, tipo: r.tipo, arquivo: r.arquivo, link: r.link
+        }));
+        const { error } = await sb.from("certificados").insert(slice);
+        if (error) throw error;
+        if (onProgress) onProgress(i + slice.length, rows.length);
+      }
+    }
+
+    $("lote-publish").addEventListener("click", async () => {
+      if (!lote || !lote.linhas.length) return;
+      const novos = lote.linhas.filter((l) => l.nome.trim());
+      const existentes = new Set(baseAtiva.map((r) => `${normalize(r.nome)}|${normalize(r.evento)}`));
+      const filtrados = novos.filter((l) => !existentes.has(`${normalize(l.nome)}|${normalize(l.evento)}`));
+      if (!filtrados.length) return showMessage("lote-publish-message", "Todos os certificados deste lote já estão na base.", "info");
+      if (!confirm(`Publicar ${filtrados.length} certificado(s) de ${lote.programa}? A base atual (${baseAtiva.length}) continua e estes entram por cima.`)) return;
+
+      const button = $("lote-publish");
+      button.disabled = true;
+      hideMessage("lote-publish-message");
+      setProgress("lote-publish-progress", 5);
+      let versaoId = null;
+
+      try {
+        versaoId = await criarVersao(`PDFs · ${lote.programa} (${lote.arquivos} arquivos)`, baseAtiva.length + filtrados.length);
+        let feitos = 0;
+        await inserirCertificados(versaoId, baseAtiva, (n, t) => setProgress("lote-publish-progress", 5 + (n / (t + filtrados.length)) * 70));
+        feitos += baseAtiva.length;
+        await inserirCertificados(versaoId, filtrados, (n, t) => setProgress("lote-publish-progress", 5 + ((feitos + n) / (feitos + t)) * 85));
+        setProgress("lote-publish-progress", 92);
+        const { error } = await sb.rpc("publicar_versao", { p_versao: versaoId });
+        if (error) throw error;
+        await sb.rpc("limpar_versoes_antigas");
+        setProgress("lote-publish-progress", 100);
+        showMessage("lote-publish-message", `${filtrados.length} certificado(s) publicados. O portal já está atualizado.`, "success");
+        lote = null;
+        $("lote-preview").classList.add("hidden");
+        loadStatus(); loadHistory(); loadBaseAtiva();
+      } catch (error) {
+        if (versaoId) await sb.from("versoes").delete().eq("id", versaoId);
+        setProgress("lote-publish-progress", null);
+        showMessage("lote-publish-message", `Nada foi publicado: ${friendlyError(error)}`, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    // ---------------- Modo planilha ----------------
     const COLUMN_MAP = {
       nome_limpo: "nome", nome: "nome", aluno: "nome", "nome_do_aluno": "nome",
       semestre: "semestre",
@@ -425,11 +723,9 @@
       try {
         const response = await fetch(`${CONFIG.fallbackCsvUrl}${CONFIG.fallbackCsvUrl.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const text = await response.text();
-        const workbook = XLSX.read(text, { type: "string", raw: true });
+        const workbook = XLSX.read(await response.text(), { type: "string", raw: true });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-        buildPreview(mapRows(rows), "planilha Google (importada)");
+        buildPreview(mapRows(XLSX.utils.sheet_to_json(sheet, { defval: "" })), "planilha Google (importada)");
       } catch (error) {
         showMessage("sheet-message", `Não foi possível importar do Google: ${error.message}. Baixe o arquivo e envie pela opção acima.`, "error");
       }
@@ -437,12 +733,12 @@
     });
 
     function resolveLink(row) {
-      if (row.link) return { link: row.link, origem: "planilha" };
       const candidates = [row.arquivo, `${row.nome}.pdf`, row.nome].filter(Boolean);
       for (const candidate of candidates) {
         const url = pdfMap.get(keyOf(candidate));
         if (url) return { link: url, origem: "PDF enviado" };
       }
+      if (row.link) return { link: row.link, origem: "planilha" };
       return { link: "", origem: "sem link" };
     }
 
@@ -493,38 +789,21 @@
 
     $("cancel-preview").addEventListener("click", () => { pending = null; $("preview-card").classList.add("hidden"); });
 
-    // ---------------- Publicação ----------------
     $("publish-button").addEventListener("click", async () => {
       if (!pending || !pending.rows.length) return;
-      if (!confirm(`Publicar ${pending.rows.length} certificados? O portal dos visitantes passa a mostrar esta base imediatamente.`)) return;
+      if (!confirm(`Publicar ${pending.rows.length} certificados? Esta base substitui a atual.`)) return;
       const button = $("publish-button");
       button.disabled = true;
       hideMessage("publish-message");
       setProgress("publish-progress", 5);
-
-      const { data: versao, error: versionError } = await sb.from("versoes")
-        .insert({ arquivo: pending.fileName, total: pending.rows.length, criado_por: user?.email || null })
-        .select("id").single();
-
-      if (versionError) {
-        setProgress("publish-progress", null);
-        button.disabled = false;
-        return showMessage("publish-message", `Falha ao criar a versão: ${friendlyError(versionError)}`, "error");
-      }
+      let versaoId = null;
 
       try {
-        for (let i = 0; i < pending.rows.length; i += CHUNK) {
-          const slice = pending.rows.slice(i, i + CHUNK).map((r) => ({
-            versao_id: versao.id, nome: r.nome, evento: r.evento, programa: r.programa,
-            semestre: r.semestre, tipo: r.tipo, arquivo: r.arquivo, link: r.link
-          }));
-          const { error } = await sb.from("certificados").insert(slice);
-          if (error) throw error;
-          setProgress("publish-progress", 5 + ((i + slice.length) / pending.rows.length) * 85);
-        }
+        versaoId = await criarVersao(pending.fileName, pending.rows.length);
+        await inserirCertificados(versaoId, pending.rows, (n, t) => setProgress("publish-progress", 5 + (n / t) * 85));
         setProgress("publish-progress", 92);
-        const { error: publishError } = await sb.rpc("publicar_versao", { p_versao: versao.id });
-        if (publishError) throw publishError;
+        const { error } = await sb.rpc("publicar_versao", { p_versao: versaoId });
+        if (error) throw error;
         await sb.rpc("limpar_versoes_antigas");
         setProgress("publish-progress", 100);
         showMessage("publish-message", `${pending.rows.length} certificados publicados. O portal já está atualizado.`, "success");
@@ -532,9 +811,9 @@
         $("preview-card").classList.add("hidden");
         $("sheet-input").value = "";
         $("sheet-drop-label").textContent = "Formatos aceitos: .xlsx, .xls e .csv";
-        loadStatus(); loadHistory();
+        loadStatus(); loadHistory(); loadBaseAtiva();
       } catch (error) {
-        await sb.from("versoes").delete().eq("id", versao.id);
+        if (versaoId) await sb.from("versoes").delete().eq("id", versaoId);
         setProgress("publish-progress", null);
         showMessage("publish-message", `Nada foi publicado: ${friendlyError(error)}`, "error");
       } finally {
