@@ -142,7 +142,7 @@
 
       <div class="card">
         <h2><span class="step">2</span>Enviar a planilha</h2>
-        <p class="hint">A primeira aba do arquivo é usada. Colunas reconhecidas: <b>nome do aluno</b> (ou nome), <b>nome do certificado</b> (ou evento), <b>semestre</b>, <b>programa</b>, <b>tipo</b>/<b>participação</b>, <b>arquivo</b>/<b>nome_arquivo_pdf</b> e <b>link</b>/<b>link_pdf</b>.</p>
+        <p class="hint">Envie o arquivo direto do celular ou do computador — a primeira aba é usada e nada é publicado até você confirmar na prévia.</p>
         <label class="drop" id="sheet-drop" for="sheet-input">
           <input id="sheet-input" type="file" accept=".xlsx,.xls,.csv" />
           <strong>Escolher planilha</strong>
@@ -151,6 +151,15 @@
         <div class="row" style="margin-top:14px">
           <button class="secondary" id="import-google" type="button">Importar a planilha atual do Google</button>
         </div>
+        <details style="margin-top:16px">
+          <summary style="cursor:pointer;font-size:.84rem;font-weight:700;color:var(--muted)">Colunas reconhecidas no arquivo</summary>
+          <ul class="plain">
+            <li><b>nome do aluno</b> (ou nome)</li>
+            <li><b>nome do certificado</b> (ou evento)</li>
+            <li><b>semestre</b>, <b>programa</b>, <b>tipo</b> (ou participação)</li>
+            <li><b>arquivo</b> (ou nome_arquivo_pdf) e <b>link</b> (ou link_pdf)</li>
+          </ul>
+        </details>
         <div class="msg" id="sheet-message" role="status"></div>
       </div>
 
@@ -391,17 +400,23 @@
       return XLSX.utils.sheet_to_json(sheet, { defval: "" });
     }
 
-    $("sheet-input").addEventListener("change", async () => {
-      const file = $("sheet-input").files[0];
+    async function handleSheetFile(file) {
       if (!file) return;
       hideMessage("sheet-message");
+      $("sheet-drop-label").textContent = file.name;
       try {
         const rows = await readSheet(file);
+        if (!rows.length) throw new Error("a primeira aba está vazia");
         buildPreview(mapRows(rows), file.name);
       } catch (error) {
         showMessage("sheet-message", `Não foi possível ler a planilha: ${error.message}`, "error");
       }
-    });
+    }
+
+    $("sheet-input").addEventListener("change", () => handleSheetFile($("sheet-input").files[0]));
+    ["dragover", "dragenter"].forEach((ev) => $("sheet-drop").addEventListener(ev, (e) => { e.preventDefault(); $("sheet-drop").classList.add("dragging"); }));
+    ["dragleave", "drop"].forEach((ev) => $("sheet-drop").addEventListener(ev, (e) => { e.preventDefault(); $("sheet-drop").classList.remove("dragging"); }));
+    $("sheet-drop").addEventListener("drop", (e) => handleSheetFile(e.dataTransfer.files[0]));
 
     $("import-google").addEventListener("click", async () => {
       hideMessage("sheet-message");
