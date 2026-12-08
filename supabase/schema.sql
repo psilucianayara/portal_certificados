@@ -224,3 +224,62 @@ create policy "certificados remocao admin" on storage.objects
 -- ------------------------------------------------------------
 insert into public.admins (email) values ('pesquisaextensaopsicologia@fied.edu.br')
 on conflict (email) do nothing;
+
+-- ------------------------------------------------------------
+-- 10. Separação por curso
+-- ------------------------------------------------------------
+create table if not exists public.cursos (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null unique,
+  slug text not null unique,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+
+insert into public.cursos (nome, slug)
+values ('Direito', 'direito'), ('Psicologia', 'psicologia')
+on conflict (slug) do update set nome = excluded.nome;
+
+alter table public.certificados add column if not exists curso_id uuid references public.cursos(id);
+update public.certificados set curso_id = (select id from public.cursos where slug = 'psicologia') where curso_id is null;
+create index if not exists certificados_curso_idx on public.certificados (curso_id);
+
+create or replace function public.preencher_curso_certificado()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.curso_id is null then
+    if lower(unaccent(coalesce(new.programa, ''))) like '%direito%' then
+      new.curso_id := (select id from public.cursos where slug = 'direito' limit 1);
+    else
+      new.curso_id := (select id from public.cursos where slug = 'psicologia' limit 1);
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists certificados_preenche_curso on public.certificados;
+create trigger certificados_preenche_curso before insert or update of programa, curso_id on public.certificados
+for each row execute function public.preencher_curso_certificado();
+
+alter table public.cursos enable row level security;
+drop policy if exists cursos_select_public on public.cursos;
+create policy cursos_select_public on public.cursos for select to anon, authenticated using (ativo = true);
+grant select on public.cursos to anon, authenticated;
+
+create or replace view public.certificados_publicos with (security_invoker = true) as
+select c.id, c.nome, c.evento, c.programa, c.semestre, c.tipo, c.arquivo, c.link, c.curso_id
+from public.certificados c join public.versoes v on v.id = c.versao_id where v.ativa = true;
+grant select on public.certificados_publicos to anon, authenticated;
+
+create or replace view public.certificados_publicos_direito with (security_invoker = true) as
+select c.id, c.nome, c.evento, c.programa, c.semestre, c.tipo, c.arquivo, c.link, c.curso_id
+from public.certificados c join public.versoes v on v.id = c.versao_id and v.ativa = true
+join public.cursos curso on curso.id = c.curso_id and curso.slug = 'direito' and curso.ativo = true;
+grant select on public.certificados_publicos_direito to anon, authenticated;
+
+create or replace view public.certificados_publicos_psicologia with (security_invoker = true) as
+select c.id, c.nome, c.evento, c.programa, c.semestre, c.tipo, c.arquivo, c.link, c.curso_id
+from public.certificados c join public.versoes v on v.id = c.versao_id and v.ativa = true
+join public.cursos curso on curso.id = c.curso_id and curso.slug = 'psicologia' and curso.ativo = true;
+grant select on public.certificados_publicos_psicologia to anon, authenticated;

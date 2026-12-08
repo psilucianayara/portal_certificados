@@ -239,7 +239,7 @@
       const PAGINA = 1000;
       const certs = [];
       for (let offset = 0; ; offset += PAGINA) {
-        const response = await fetch(`${CONFIG.supabaseUrl}/rest/v1/certificados_publicos?select=nome,evento,programa,semestre,tipo,arquivo,link&order=id.asc&limit=${PAGINA}&offset=${offset}`, { headers, cache: "no-store" });
+        const response = await fetch(`${CONFIG.supabaseUrl}/rest/v1/certificados_publicos_psicologia?select=nome,evento,programa,semestre,tipo,arquivo,link&order=id.asc&limit=${PAGINA}&offset=${offset}`, { headers, cache: "no-store" });
         if (!response.ok) throw new Error(`Supabase HTTP ${response.status}`);
         const lote = await response.json();
         if (!Array.isArray(lote) || !lote.length) break;
