@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#6d0909" />
+  <meta name="description" content="Consulte certificados do curso de Direito." />
+  <title>Portal de Certificados do Direito · UNINTA</title>
+  <link rel="icon" href="/images.jpg" type="image/jpeg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <style>
+    :root {
+      --wine: #690b0b;
+      --wine-deep: #3b0506;
+      --red: #8f1514;
+      --gold: #c9a15a;
+      --gold-light: #ead7a2;
+      --cream: #fbf7ee;
+      --paper: #fffdf8;
+      --ink: #2d1817;
+      --muted: #7b6661;
+      --line: #eadfd1;
+      --shadow: 0 22px 55px rgba(55, 10, 8, .12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--cream); font-family: Georgia, 'Times New Roman', serif; }
+    button, input, select { font: inherit; }
+    a { color: inherit; }
+    .topbar { background: var(--wine-deep); color: #fff9ed; border-bottom: 1px solid rgba(234, 215, 162, .26); }
+    .topbar-inner { max-width: 1180px; margin: auto; padding: 15px 24px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .brand img { width: 43px; height: 43px; object-fit: cover; border-radius: 50%; border: 2px solid var(--gold); }
+    .brand strong { display: block; font-size: .99rem; letter-spacing: .01em; }
+    .brand small { color: var(--gold-light); font-size: .74rem; }
+    .top-link { border: 1px solid rgba(234, 215, 162, .48); border-radius: 999px; padding: 9px 14px; color: #fff9ed; text-decoration: none; font-size: .8rem; }
+    .hero { position: relative; overflow: hidden; background: linear-gradient(122deg, var(--wine-deep), var(--wine) 58%, var(--red)); color: #fffaf0; }
+    .hero::before { content: ''; position: absolute; width: 390px; height: 390px; right: -110px; top: -190px; border: 1px solid rgba(234,215,162,.24); border-radius: 50%; box-shadow: 0 0 0 24px rgba(234,215,162,.05), 0 0 0 56px rgba(234,215,162,.035); }
+    .hero-inner { max-width: 1180px; margin: auto; padding: 68px 24px 104px; position: relative; z-index: 1; }
+    .eyebrow { margin: 0 0 15px; color: var(--gold-light); font-size: .74rem; font-weight: 700; letter-spacing: .21em; text-transform: uppercase; }
+    h1 { max-width: 720px; margin: 0; font-size: clamp(2.35rem, 6vw, 4.8rem); line-height: .98; letter-spacing: -.045em; font-weight: 700; }
+    .hero p { max-width: 560px; margin: 20px 0 0; color: #f3e8d8; font-size: 1.08rem; line-height: 1.65; }
+    .hero-mark { position: absolute; right: 12%; bottom: -48px; width: 160px; height: 160px; object-fit: cover; border-radius: 50%; border: 5px solid rgba(234,215,162,.82); box-shadow: 0 15px 45px rgba(0,0,0,.26); transform: rotate(4deg); }
+    main { max-width: 1180px; margin: -54px auto 0; padding: 0 24px 70px; position: relative; z-index: 2; }
+    .search-panel { padding: 26px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); }
+    .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; }
+    .panel-head h2 { margin: 0; font-size: 1.24rem; }
+    .loaded-status { color: var(--red); font-size: .83rem; font-weight: 700; text-align: right; }
+    .search-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 17px; }
+    .search-field { min-height: 55px; width: 100%; border: 1px solid #d9cabc; border-radius: 13px; padding: 0 17px; color: var(--ink); background: #fffefa; outline: none; }
+    .search-field:focus { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(201,161,90,.17); }
+    .clear-button, .primary-button { border: 0; border-radius: 13px; padding: 0 19px; min-height: 55px; cursor: pointer; font-weight: 700; }
+    .clear-button { color: var(--wine); background: var(--gold-light); }
+    .clear-button:hover { background: #dfc17e; }
+    .hint { margin: 10px 0 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+    .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+    select { min-height: 45px; border: 1px solid var(--line); border-radius: 11px; padding: 0 12px; color: var(--ink); background: #fffefa; }
+    .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 36px 0 14px; }
+    .results-head h2 { margin: 0; font-size: 1.4rem; }
+    .result-count { color: var(--muted); font-size: .92rem; }
+    .result-count strong { color: var(--red); }
+    .certificate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .certificate-card { position: relative; display: flex; min-height: 260px; flex-direction: column; padding: 21px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); box-shadow: 0 9px 25px rgba(55,10,8,.06); }
+    .certificate-card::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 5px 5px 0; background: var(--gold); }
+    .card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding-left: 8px; }
+    .certificate-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; color: var(--wine); background: var(--gold-light); font-size: 1rem; }
+    .semester { padding: 5px 9px; border-radius: 999px; color: var(--wine); background: #f4e9ce; font-size: .73rem; font-weight: 700; }
+    .certificate-card h3 { margin: 17px 0 7px; padding-left: 8px; color: var(--wine-deep); font-size: 1.08rem; line-height: 1.25; }
+    .event { min-height: 42px; margin: 0; padding-left: 8px; color: var(--muted); font-size: .91rem; line-height: 1.45; }
+    .event strong { color: var(--ink); }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 15px 0 18px; padding-left: 8px; color: var(--muted); font-size: .76rem; }
+    .meta span { padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; }
+    .open-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; margin-top: auto; border-radius: 10px; color: #fffaf0; background: var(--wine); text-decoration: none; font-size: .86rem; font-weight: 700; }
+    .open-link:hover { background: var(--red); }
+    .empty { margin-top: 20px; padding: 48px 20px; border: 1px dashed #d7c7b7; border-radius: 16px; color: var(--muted); text-align: center; background: rgba(255,253,248,.7); }
+    .empty h3 { margin: 0 0 7px; color: var(--wine); font-size: 1.15rem; }
+    .empty p { max-width: 460px; margin: auto; line-height: 1.5; }
+    footer { padding: 28px 24px 38px; color: #e9d9c2; background: var(--wine-deep); text-align: center; font-size: .78rem; }
+    footer strong { color: var(--gold-light); }
+    .hidden { display: none !important; }
+    @media (max-width: 850px) { .certificate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero-mark { right: 7%; } }
+    @media (max-width: 580px) { .topbar-inner, .hero-inner { padding-left: 17px; padding-right: 17px; } .top-link { padding: 8px 10px; font-size: .73rem; } .brand small { display: none; } .hero-inner { padding-top: 50px; padding-bottom: 92px; } h1 { font-size: 2.7rem; max-width: 360px; } .hero p { font-size: .96rem; } .hero-mark { width: 92px; height: 92px; right: 22px; bottom: -28px; border-width: 3px; } main { padding: 0 14px 50px; margin-top: -37px; } .search-panel { padding: 18px; border-radius: 17px; } .panel-head { display: block; } .loaded-status { margin-top: 7px; text-align: left; } .search-row { grid-template-columns: 1fr; } .clear-button { width: 100%; } .filters { grid-template-columns: 1fr; } .results-head { margin-top: 28px; } .certificate-grid { grid-template-columns: 1fr; } .certificate-card { min-height: 235px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/portal/direito/" aria-label="Portal de Certificados do Direito">
+        <img src="/images.jpg" alt="Símbolo da justiça" />
+        <span><strong>Portal de Certificados</strong><small>Curso de Direito</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Cursos">
+        <a class="top-link" href="#buscar">Consultar certificado</a>
+        <a class="top-link" href="/portal/psicologia/">Psicologia</a>
+      <a class="top-link" href="/admin">Admin</a></nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Direito · consulta acadêmica</p>
+      <h1>Portal de Certificados do Direito</h1>
+      <p>Pesquise pelo nome e abra o documento oficial quando precisar. A consulta é pública e não exige senha.</p>
+      <img class="hero-mark" src="/images.jpg" alt="Símbolo dourado da justiça" />
+    </div>
+  </section>
+
+  <main id="buscar">
+    <section class="search-panel" aria-labelledby="search-title">
+      <div class="panel-head"><h2 id="search-title">Buscar certificados</h2><span class="loaded-status" id="loaded-status">Carregando base…</span></div>
+      <div class="search-row">
+        <input class="search-field" id="search-input" type="search" autocomplete="off" placeholder="Digite o nome do aluno" aria-label="Nome do aluno" />
+        <button class="clear-button" id="clear-button" type="button">Limpar busca</button>
+      </div>
+      <p class="hint">A busca ignora diferenças entre maiúsculas, minúsculas e acentos. Também encontra palavras do evento ou do semestre.</p>
+      <div class="filters">
+        <select id="filter-semestre" aria-label="Filtrar por semestre"></select>
+        <select id="filter-tipo" aria-label="Filtrar por participação"></select>
+      </div>
+    </section>
+
+    <section aria-live="polite">
+      <div class="results-head"><h2>Resultados</h2><span class="result-count" id="result-count"></span></div>
+      <div class="certificate-grid" id="certificate-list"></div>
+      <div class="empty" id="empty-state"><h3>Digite um nome para começar</h3><p>Informe o nome completo ou parte do nome do aluno para localizar o certificado.</p></div>
+    </section>
+  </main>
+
+  <footer><strong>DIREITO Portal de Certificados · UNINTA</strong><br />Em caso de solicitação de certificados, envie email com os seguintes dados: Nome completo, Semestre, Nome e Modalidade do Projeto (Grupo, Pesquisa, Extensão, Evento ou Trabalho) para o email: <a href="mailto:brenda.ravenna@fied.edu.br">brenda.ravenna@fied.edu.br</a>.</footer>
+
+  <script src="/portal-config.js"></script>
+  <script>
+    const CONFIG = window.PORTAL_CONFIG || {};
+    const CURSO = "direito";
+    const $ = (id) => document.getElementById(id);
+    const searchInput = $("search-input"), certificateList = $("certificate-list"), emptyState = $("empty-state");
+    const filterSemestre = $("filter-semestre"), filterTipo = $("filter-tipo"), statusEl = $("loaded-status"), resultCount = $("result-count");
+    let allCertificates = [];
+    const normalize = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
+    const formatDate = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+
+    function isDireito(cert) {
+      const program = normalize(cert.programa);
+      return program === CURSO || program.includes(CURSO);
+    }
+
+    async function fetchSupabase() {
+      if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) throw new Error("Configuração do Supabase ausente");
+      const headers = { apikey: CONFIG.supabaseAnonKey, Authorization: `Bearer ${CONFIG.supabaseAnonKey}` };
+      const versionPromise = fetch(`${CONFIG.supabaseUrl}/rest/v1/versoes?select=criado_em,total&ativa=eq.true`, { headers, cache: "no-store" });
+      const pageSize = 1000, certs = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const response = await fetch(`${CONFIG.supabaseUrl}/rest/v1/certificados_publicos_direito?select=nome,evento,programa,semestre,tipo,arquivo,link&order=id.asc&limit=${pageSize}&offset=${offset}`, { headers, cache: "no-store" });
+        if (!response.ok) throw new Error(`Supabase HTTP ${response.status}`);
+        const page = await response.json();
+        if (!Array.isArray(page) || !page.length) break;
+        certs.push(...page);
+        statusEl.textContent = `Carregando base… ${certs.length} certificados`;
+        if (page.length < pageSize) break;
+      }
+      const direito = certs.filter(isDireito);
+      const version = await versionPromise.then((r) => r.json()).then((rows) => rows?.[0] || null).catch(() => null);
+      return { certs: direito, version };
+    }
+
+    function setOptions(select, values, label) {
+      const unique = [...new Set(values.map((v) => String(v || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+      select.innerHTML = `<option value="">${label}</option>` + unique.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+      select.hidden = unique.length < 2;
+    }
+
+    function renderFilters() {
+      setOptions(filterSemestre, allCertificates.map((cert) => cert.semestre), "Todos os semestres");
+      setOptions(filterTipo, allCertificates.map((cert) => cert.tipo), "Todos os tipos");
+    }
+
+    function filteredCertificates() {
+      const query = normalize(searchInput.value);
+      if (query.length < 2) return [];
+      const terms = query.split(/\s+/).filter(Boolean);
+      return allCertificates.filter((cert) => {
+        const haystack = normalize([cert.nome, cert.evento, cert.semestre, cert.tipo].join(" "));
+        return terms.every((term) => haystack.includes(term)) && (!filterSemestre.value || cert.semestre === filterSemestre.value) && (!filterTipo.value || cert.tipo === filterTipo.value);
+      });
+    }
+
+    function render() {
+      const query = normalize(searchInput.value);
+      const results = filteredCertificates();
+      certificateList.innerHTML = results.map((cert) => `
+        <article class="certificate-card">
+          <div class="card-top"><span class="certificate-icon" aria-hidden="true">⚖</span>${cert.semestre ? `<span class="semester">${escapeHtml(cert.semestre)}</span>` : ""}</div>
+          <h3>${escapeHtml(cert.nome)}</h3>
+          <p class="event"><strong>Evento:</strong> ${escapeHtml(cert.evento || "Certificado acadêmico")}</p>
+          <div class="meta"><span>${escapeHtml(cert.programa || "Direito")}</span><span>${escapeHtml(cert.tipo || "Certificado")}</span></div>
+          <a class="open-link" href="${escapeHtml(cert.link)}" target="_blank" rel="noopener">Abrir certificado <span aria-hidden="true">↗</span></a>
+        </article>`).join("");
+      const searching = query.length >= 2;
+      resultCount.innerHTML = searching ? `<strong>${results.length}</strong> certificado(s) encontrado(s)` : "";
+      emptyState.classList.toggle("hidden", searching && results.length > 0);
+      if (!searching) { emptyState.classList.remove("hidden"); emptyState.innerHTML = `<h3>Digite um nome para começar</h3><p>Informe o nome completo ou parte do nome do aluno para localizar o certificado.</p>`; }
+      else if (!results.length) { emptyState.classList.remove("hidden"); emptyState.innerHTML = `<h3>Nenhum certificado encontrado</h3><p>Confira a grafia do nome ou tente buscar por outra parte do nome.</p>`; }
+    }
+
+    async function load() {
+      try {
+        const result = await fetchSupabase();
+        allCertificates = result.certs;
+        renderFilters();
+        render();
+        const stamp = result.version?.criado_em ? ` · base atualizada em ${formatDate(result.version.criado_em)}` : "";
+        statusEl.textContent = `${allCertificates.length} certificados de Direito${stamp}`;
+      } catch (error) {
+        statusEl.textContent = "Base temporariamente indisponível";
+        emptyState.innerHTML = `<h3>Não foi possível carregar a base</h3><p>Atualize a página em alguns instantes.</p>`;
+        emptyState.classList.remove("hidden");
+      }
+    }
+
+    ["input", "change"].forEach((eventName) => { searchInput.addEventListener(eventName, render); filterSemestre.addEventListener(eventName, render); filterTipo.addEventListener(eventName, render); });
+    $("clear-button").addEventListener("click", () => { searchInput.value = ""; filterSemestre.value = ""; filterTipo.value = ""; render(); searchInput.focus(); });
+    load();
+  </script>
+</body>
+</html>

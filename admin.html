@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#0b2341" />
   <link rel="icon" href="/icons/icon-192.png" type="image/png" />
-  <title>Área administrativa | Portal de Certificados UNINTA</title>
+  <title>Admin · Portais de Certificados UNINTA</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -98,10 +98,10 @@
     <div class="topbar-inner">
       <a class="brand" href="/">
         <span class="brand-mark">UN</span>
-        <span><strong>Portal de Certificados</strong><small>Área administrativa · UNINTA Tianguá</small></span>
+        <span><strong>Admin dos Portais UNINTA</strong><small>Direito e Psicologia · Tianguá</small></span>
       </a>
       <div class="top-actions">
-        <a class="ghost" href="/">Ver portal</a>
+        <a class="ghost" href="/portal/psicologia">Ver Psicologia</a><a class="ghost" href="/portal/direito">Ver Direito</a>
         <button class="ghost hidden" id="logout-button" type="button">Sair</button>
       </div>
     </div>
@@ -132,7 +132,7 @@
     <!-- Painel -->
     <section id="panel-view" class="hidden">
       <h1>Publicar certificados</h1>
-      <p class="subtitle">Envie os PDFs do evento, confira o que o painel leu de cada documento e publique. O portal dos visitantes é atualizado na hora.</p>
+      <p class="subtitle">Escolha o curso, envie os PDFs do evento, confira o que o painel leu de cada documento e publique. O portal correspondente é atualizado na hora.</p>
 
       <div class="card" id="status-card">
         <h2>Base publicada</h2>
@@ -144,6 +144,7 @@
       <div class="card">
         <h2>Enviar os PDFs do evento</h2>
         <p class="hint">Cada PDF gera uma linha por aluno que aparece como autor no documento — todos apontam para o mesmo arquivo. Informe o programa e o semestre uma única vez para o lote.</p>
+        <div class="field"><label for="lote-curso">Curso</label><select id="lote-curso" required><option value="">Carregando cursos…</option></select></div>
         <div class="grid-3">
           <div>
             <label for="lote-programa">Programa / evento</label>
@@ -269,11 +270,12 @@
     const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
     const keyOf = (name) => normalize(String(name || "").replace(/\.pdf$/i, "")).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     // Um certificado é o mesmo somente quando aluno, trabalho, programa e semestre coincidem.
-    const chaveDoCertificado = (r) => [r.nome, r.evento, r.programa, r.semestre].map(normalize).join("|");
+    const chaveDoCertificado = (r) => [r.curso_id, r.nome, r.evento, r.programa, r.semestre].map(normalize).join("|");
     const fileNameFor = (name) => String(name || "certificado.pdf").replace(/\.pdf$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") + ".pdf";
     const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); } catch { return "—"; } };
     const CHUNK = 400;
     const BUCKET = "certificados";
+    let cursos = [];
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -328,7 +330,7 @@
       $("logout-button").classList.toggle("hidden", !logged);
       if (logged) {
         $("account-email").textContent = `Conectada como ${user.email}. A senha só pode ser alterada por aqui ou no painel do Supabase.`;
-        loadStatus(); loadHistory(); loadPdfs(); loadBaseAtiva();
+        loadCourses(); loadStatus(); loadHistory(); loadPdfs(); loadBaseAtiva();
       }
     }
 
@@ -400,11 +402,20 @@
       loadStatus(); loadHistory(); loadBaseAtiva();
     });
 
+    async function loadCourses() {
+      const { data, error } = await sb.from("cursos").select("id,nome,slug").eq("ativo", true).order("nome");
+      if (error || !data?.length) return showMessage("lote-message", "Não foi possível carregar os cursos.", "error");
+      cursos = data;
+      $("lote-curso").innerHTML = '<option value="">Selecione o curso</option>' + data.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nome)}</option>`).join("");
+      const preferred = data.find((c) => c.slug === "psicologia") || data[0];
+      $("lote-curso").value = preferred.id;
+    }
+
     async function loadBaseAtiva() {
       baseAtiva = [];
       for (let from = 0; ; from += 1000) {
         const { data, error } = await sb.from("certificados_publicos")
-          .select("nome,evento,programa,semestre,tipo,arquivo,link")
+          .select("nome,evento,programa,semestre,tipo,arquivo,link,curso_id")
           .range(from, from + 999);
         if (error || !data || !data.length) break;
         baseAtiva = baseAtiva.concat(data);
@@ -504,6 +515,9 @@
       const programa = $("lote-programa").value.trim();
       const semestre = $("lote-semestre").value.trim();
       const tipo = $("lote-tipo").value.trim() || "Certificado";
+      const curso_id = $("lote-curso").value;
+      const curso = cursos.find((c) => c.id === curso_id);
+      if (!curso_id || !curso) return showMessage("lote-message", "Selecione o curso deste lote.", "error");
       if (!programa) return showMessage("lote-message", "Informe o programa ou evento deste lote (ex.: VI Semana Acadêmica).", "error");
       if (!semestre) return showMessage("lote-message", "Informe o semestre deste lote (ex.: 2026.1).", "error");
 
@@ -531,14 +545,14 @@
             const tituloFinal = titulo || tituloAPartirDoArquivo(file.name);
             autores.forEach((autor) => linhas.push({
               nome: autor, evento: tituloFinal, programa, semestre, tipo,
-              arquivo: fileNameFor(file.name), link, origem: file.name
+              arquivo: fileNameFor(file.name), link, curso_id, origem: file.name
             }));
           });
           if (!achou) {
             problemas.push(`${file.name}: não encontrei autores no texto — ajuste o nome na prévia ou remova a linha.`);
             linhas.push({
               nome: tituloAPartirDoArquivo(file.name), evento: tituloAPartirDoArquivo(file.name), programa, semestre, tipo,
-              arquivo: fileNameFor(file.name), link, origem: file.name, revisar: true
+              arquivo: fileNameFor(file.name), link, curso_id, origem: file.name, revisar: true
             });
           }
         } catch (error) {
@@ -562,7 +576,7 @@
       });
       if (repetidas) problemas.push(`${repetidas} linha(s) iguais a outra do lote (mesmo aluno, trabalho, programa e semestre) — vieram desmarcadas; marque se for outro certificado.`);
 
-      lote = { linhas, problemas, programa, semestre, tipo, arquivos: files.length };
+      lote = { linhas, problemas, programa, semestre, tipo, curso_id, curso_nome: curso.nome, arquivos: files.length };
       renderLote();
       showMessage("lote-message", `${files.length} arquivo(s) analisado(s): ${linhas.length} certificado(s) para ${new Set(linhas.map((l) => normalize(l.nome))).size} aluno(s)${repetidas ? `, ${repetidas} desmarcado(s) por repetição` : ""}.`, problemas.length ? "info" : "success");
     }
@@ -578,7 +592,7 @@
       });
       const duplicadas = lote.linhas.filter((l) => l.jaNaBase && !l.repetida).length;
 
-      $("lote-hint").textContent = `${lote.programa} · ${lote.semestre} · ${lote.arquivos} PDF(s). A base atual (${baseAtiva.length}) é mantida e estes entram por cima.`;
+      $("lote-hint").textContent = `${lote.curso_nome} · ${lote.programa} · ${lote.semestre} · ${lote.arquivos} PDF(s). A base atual (${baseAtiva.length}) é mantida e estes entram por cima.`;
       $("lote-stats").innerHTML = `
         <div class="stat"><span>Certificados</span><b>${lote.linhas.length}</b></div>
         <div class="stat"><span>Selecionados</span><b id="lote-selecionados">${selecionadosDoLote()}</b></div>
@@ -645,7 +659,7 @@
     async function inserirCertificados(versaoId, rows, onProgress) {
       for (let i = 0; i < rows.length; i += CHUNK) {
         const slice = rows.slice(i, i + CHUNK).map((r) => ({
-          versao_id: versaoId, nome: r.nome, evento: r.evento, programa: r.programa,
+          versao_id: versaoId, curso_id: r.curso_id, nome: r.nome, evento: r.evento, programa: r.programa,
           semestre: r.semestre, tipo: r.tipo, arquivo: r.arquivo, link: r.link
         }));
         const { error } = await sb.from("certificados").insert(slice);
@@ -780,6 +794,7 @@
           nome: row.nome,
           evento: row.evento || "",
           programa: row.programa || row.evento || "",
+          curso_id: $("lote-curso").value,
           semestre: row.semestre || "",
           tipo: row.tipo || "Certificado",
           arquivo: row.arquivo || fileNameFor(row.nome),
@@ -819,6 +834,7 @@
 
     $("publish-button").addEventListener("click", async () => {
       if (!pending || !pending.rows.length) return;
+      if (!$("lote-curso").value) return showMessage("publish-message", "Selecione o curso antes de publicar a planilha.", "error");
       if (!confirm(`Publicar ${pending.rows.length} certificados? Esta base substitui a atual.`)) return;
       const button = $("publish-button");
       button.disabled = true;
